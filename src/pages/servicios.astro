@@ -1,0 +1,103 @@
+---
+import Base from '../layouts/Base.astro';
+import { serviceSchedule } from '../data/manual';
+---
+<Base title="Mis servicios" description="Calculadora del próximo mantenimiento y bitácora de servicios de tu Hero Dash 125." current="/servicios">
+  <article class="content">
+    <div class="crumbs"><a href="/">Inicio</a> / Mis servicios</div>
+    <h1>🗒️ Mis servicios</h1>
+    <p class="lead">Se guarda solo en este navegador. Exporta a CSV para respaldo.</p>
+
+    <h2>Próximo mantenimiento</h2>
+    <label class="field">Kilometraje actual
+      <input id="km" class="search" type="number" min="0" step="1" inputmode="numeric" placeholder="Ej. 8450" />
+    </label>
+    <div id="next" class="callout note" hidden></div>
+
+    <h2>Registrar servicio</h2>
+    <form id="f" class="logform">
+      <label class="field">Fecha <input name="date" type="date" required /></label>
+      <label class="field">Km <input name="km" type="number" min="0" required /></label>
+      <label class="field wide">Trabajo realizado <input name="work" type="text" required placeholder="Cambio de aceite, calibré bujía 0.85 mm…" /></label>
+      <label class="field wide">Notas / costo <input name="notes" type="text" /></label>
+      <button class="btn" type="submit">Guardar</button>
+    </form>
+
+    <div class="tbl" style="margin-top:1rem">
+      <table>
+        <thead><tr><th>Fecha</th><th>Km</th><th>Trabajo</th><th>Notas</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p><button id="csv" class="btn ghost" type="button">Exportar CSV</button></p>
+  </article>
+
+  <script is:inline define:vars={{ schedule: serviceSchedule }}>
+    const KEY = 'dash125-log';
+    const CYCLE = 30000; // el programa se repite después del servicio 11
+    const load = () => JSON.parse(localStorage.getItem(KEY) || '[]');
+    const save = (l) => localStorage.setItem(KEY, JSON.stringify(l));
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+    function nextService(km) {
+      const base = km >= 30500 ? Math.floor((km - 500) / CYCLE) * CYCLE : 0;
+      for (const off of [base, base + CYCLE]) {
+        for (const [n, a, b, t] of schedule) {
+          if (off && n === 1) continue; // el servicio 1 (rodaje) no se repite
+          if (km <= b + off) return { n: off ? `${n} (+${off / 1000}k)` : n, a: a + off, b: b + off, t, due: km >= a + off };
+        }
+      }
+    }
+
+    const kmIn = document.getElementById('km');
+    const out = document.getElementById('next');
+    function renderNext() {
+      const km = Number(kmIn.value);
+      if (!kmIn.value || km < 0) return (out.hidden = true);
+      const s = nextService(km);
+      out.hidden = false;
+      out.innerHTML = s.due
+        ? `🔔 <b>Te toca el servicio ${s.n}</b> (${s.a}–${s.b} km): ${esc(s.t)}.`
+        : `Próximo: <b>servicio ${s.n}</b> entre ${s.a} y ${s.b} km — faltan <b>${s.a - km} km</b>. ${esc(s.t)}.`;
+      localStorage.setItem(KEY + '-km', kmIn.value);
+    }
+    kmIn.value = localStorage.getItem(KEY + '-km') || '';
+    kmIn.addEventListener('input', renderNext);
+    renderNext();
+
+    const rows = document.getElementById('rows');
+    function render() {
+      const l = load().sort((x, y) => y.km - x.km);
+      rows.innerHTML = l.length
+        ? l.map((r) => `<tr><td>${esc(r.date)}</td><td>${esc(r.km)}</td><td>${esc(r.work)}</td><td>${esc(r.notes)}</td><td><button class="btn ghost" data-id="${r.id}" aria-label="Eliminar">✕</button></td></tr>`).join('')
+        : '<tr><td colspan="5" style="color:var(--muted)">Sin registros todavía.</td></tr>';
+    }
+    rows.addEventListener('click', (e) => {
+      const id = e.target.dataset?.id;
+      if (id && confirm('¿Eliminar este registro?')) { save(load().filter((r) => r.id !== id)); render(); }
+    });
+
+    const f = document.getElementById('f');
+    // valueAsDate usa UTC: de noche en América pondría la fecha de mañana.
+    const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    f.date.value = today();
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const r = Object.fromEntries(new FormData(f));
+      r.id = crypto.randomUUID();
+      r.km = Number(r.km);
+      save([...load(), r]);
+      if (!kmIn.value || r.km > Number(kmIn.value)) { kmIn.value = r.km; renderNext(); }
+      f.reset(); f.date.value = today();
+      render();
+    });
+
+    document.getElementById('csv').addEventListener('click', () => {
+      const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const csv = ['fecha,km,trabajo,notas', ...load().map((r) => [r.date, r.km, r.work, r.notes].map(q).join(','))].join('\n');
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: 'servicios-dash125.csv' });
+      a.click();
+    });
+    render();
+  </script>
+</Base>

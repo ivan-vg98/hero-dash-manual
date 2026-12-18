@@ -1,0 +1,47 @@
+# TODO — Manual web Hero Dash 125
+
+Stack: **Astro 7** + **GSAP 3.15** (ScrollTrigger, SplitText). TypeScript 6 + `@astrojs/check` (`npm run check`).
+Contenido en `src/data/manual.ts` → cada sección genera una página en `/[slug]`.
+
+Comandos: `npm install` · `npm run dev` (http://localhost:4321) · `npm run build` → `dist/`
+
+## Hecho
+- [x] Proyecto Astro, layout, estilos (modo claro/oscuro automático, responsive, imprimible)
+- [x] Home con buscador (sin acentos, multi-palabra) y "Datos rápidos"
+- [x] Secciones técnicas: bujía, ralentí, frenos/chicotes (IBS, tambor, disco), acelerador + interruptor i3s,
+      aceite motor, aceite transmisión, filtro de aire + secundario/ASV, batería/fusibles, bombillos, suspensión
+- [x] Secciones básicas: llantas, i3s, arranque/rodaje/llave, inspección diaria, combustible, lavado/almacenamiento
+- [x] Referencia: programa de mantenimiento, solución de problemas, especificaciones
+
+- [x] Imágenes: 88 figuras recortadas del PDF (PyMuPDF) en `public/img/*.webp` (~1.4 MB), campo `imgs` en `Block`
+- [x] Sección "Desmontaje de carenajes" (compartimiento, cubierta del cuerpo, central delantera, frontal, laterales, espejo, faro)
+- [x] Sección "Enfoque del faro"
+- [x] Sección "Vistas, tablero y controles" (vistas de la moto, panel LCD, recordatorio de servicio, mandos)
+- [x] `/servicios`: calculadora de próximo mantenimiento + bitácora en localStorage con exportación CSV
+- [x] PWA offline: `manifest.webmanifest`, iconos, `sw.js` generado en build que precachea todas las páginas e imágenes
+      (no se registra en `localhost` para no cachear en desarrollo; probar con `http://127.0.0.1:4321`)
+- [x] Diseño tipo docs de astro.build: header fijo, sidebar con accesos + grupos plegables, banner, hero con mosaico de figuras,
+      "En esta página" con resaltado al hacer scroll, switch claro/oscuro (sigue al sistema hasta que lo usas; cambio instantáneo estilo Bootstrap), menú móvil
+- [x] Buscador tipo Spotlight (⌘K / Ctrl+K / "/"): busca páginas y subtítulos (enlace directo al ancla), sin acentos,
+      resaltado de coincidencias, ↑↓ + ↵, índice en `/search.json` (también offline)
+- [x] Animaciones GSAP: título por letras (SplitText), mosaico flotante con parallax, botón magnético, tilt 3D en tarjetas,
+      revelado al hacer scroll, barra de progreso de lectura, apertura del Spotlight; respeta `prefers-reduced-motion`
+- [x] `/accesorios` (acceso rápido en la barra lateral): registro de accesorios con categoría (ligas, cubrepuños, cubreasiento…),
+      marca, precio, fecha, km, tienda, notas y foto (reducida a 640 px WebP), filtros por categoría, total invertido,
+      editar/eliminar, respaldo JSON (exportar/importar, con fotos). Incluye las advertencias de accesorios del manual
+- [x] `/tramites` "Gastos y trámites" (acceso rápido): tenencia, placas, seguro, verificación, licencia, multas, gasolina, etc.
+      con monto, fecha de pago, vencimiento (se propone +1 año en tipos que vencen), folio, proveedor y foto del comprobante.
+      Próximos vencimientos con días restantes (vencido / ≤30 días / ok), botón Renovar (+1 año), recordatorio .ics para
+      calendario (aviso 7 días antes), gasto por tipo con barras, historial filtrable por año/tipo, CSV y respaldo JSON
+- [x] `src/scripts/store.ts`: helpers compartidos (localStorage, respaldo JSON, fotos reducidas, moneda, fecha local)
+- [x] Paquetes al día: astro 7.5.2, gsap 3.15.1, @astrojs/check 0.9.12, typescript 6 (TS 7 aún no es compatible con @astrojs/check)
+
+## Pendiente
+- [ ] Deploy (Netlify / Vercel / GitHub Pages: subir `dist/`) — requiere tu cuenta
+- [ ] Revisar contra el PDF valores ambiguos de la tabla de especificaciones (columnas mezcladas en el original)
+- [ ] Importar CSV en la bitácora (hoy solo exporta)
+- [ ] Equipamiento: cargador USB, ganchos, posapiés, luz del maletero (manual pág. 29–31)
+
+## Notas
+- Regenerar imágenes: `scripts/1-crop-figures.py` y luego `scripts/2-export-webp.py` (requiere `pip install pymupdf pillow`, PDF en `/tmp/manual.pdf`).
+  Las figuras se nombran `p{página del PDF}-{n}`; página del PDF = página impresa + 6.

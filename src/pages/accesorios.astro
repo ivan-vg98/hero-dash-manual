@@ -1,0 +1,173 @@
+---
+import Base from '../layouts/Base.astro';
+import { accessoryCats as cats } from '../data/manual';
+---
+<Base title="Mis accesorios" description="Documenta los accesorios de tu Hero Dash 125: ligas, cubrepuños, cubreasientos y más." current="/accesorios">
+  <article class="content acc">
+    <div class="crumbs"><a href="/">Inicio</a> / Mis accesorios</div>
+    <h1>🧰 Mis accesorios</h1>
+    <p class="lead">Registra lo que le instalas a tu moto: qué es, dónde lo compraste, cuánto costó y una foto. Se guarda en este navegador.</p>
+
+    <div class="callout warn">
+      ⚠️ Según el manual: el accesorio no debe tapar luces, reducir la altura al piso ni estorbar la dirección o los controles. Los accesorios eléctricos no deben exceder la capacidad del sistema (alternador 123 W, fusibles 15A/10A) y descargan la batería más rápido. Límites de carga: compartimiento central 10 kg, gancho delantero 3 kg, gancho trasero 1.5 kg, total 130 kg.
+    </div>
+
+    <div class="acc-stats">
+      <div><b id="st-n">0</b><span>accesorios</span></div>
+      <div><b id="st-total">$0</b><span>invertido</span></div>
+      <div><b id="st-last">—</b><span>último agregado</span></div>
+    </div>
+
+    <h2>Agregar accesorio</h2>
+    <form id="af" class="logform">
+      <label class="field">Nombre <input name="name" type="text" required placeholder="Cubrepuños térmicos" /></label>
+      <label class="field">Categoría
+        <select name="cat" class="sel">
+          {cats.map(([v, ic, l]) => <option value={v}>{ic} {l}</option>)}
+        </select>
+      </label>
+      <label class="field">Marca / modelo <input name="brand" type="text" /></label>
+      <label class="field">Precio <input name="price" type="number" min="0" step="0.01" inputmode="decimal" /></label>
+      <label class="field">Fecha de instalación <input name="date" type="date" /></label>
+      <label class="field">Km al instalar <input name="km" type="number" min="0" inputmode="numeric" /></label>
+      <label class="field wide">Dónde lo compré (tienda o enlace) <input name="where" type="text" /></label>
+      <label class="field wide">Notas (medidas, cómo se instaló, garantía…) <input name="notes" type="text" /></label>
+      <label class="field wide">Foto <input name="photo" type="file" accept="image/*" capture="environment" /></label>
+      <div class="wide acc-actions">
+        <button class="btn" type="submit" id="save">Guardar</button>
+        <button class="btn ghost" type="button" id="cancel" hidden>Cancelar edición</button>
+      </div>
+    </form>
+
+    <div class="chips" id="chips">
+      <button class="chip on" data-cat="">Todos</button>
+      {cats.map(([v, ic, l]) => <button class="chip" data-cat={v}>{ic} {l.split(' (')[0]}</button>)}
+    </div>
+    <div class="acc-grid" id="list"></div>
+
+    <p class="acc-io">
+      <button id="export" class="btn ghost" type="button">Exportar respaldo (JSON)</button>
+      <label class="btn ghost">Importar respaldo <input id="import" type="file" accept="application/json" hidden /></label>
+    </p>
+  </article>
+
+  <script>
+    import { gsap } from 'gsap';
+    import { accessoryCats } from '../data/manual';
+    import { createStore, esc, money, shrinkPhoto } from '../scripts/store';
+
+    type Acc = { id: string; name: string; cat: string; brand: string; price: string; date: string; km: string; where: string; notes: string; photo?: string; added: number };
+    const store = createStore<Acc>('dash125-accesorios');
+    const load = store.load;
+    const cats = new Map(accessoryCats.map(([v, ic, l]) => [v, { ic, l }]));
+    const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const form = $<HTMLFormElement>('#af');
+    const list = $('#list');
+    let filter = '';
+    let editing: string | null = null;
+
+    function render(animate = true) {
+      const all = load().sort((a, b) => b.added - a.added);
+      const items = filter ? all.filter((a) => a.cat === filter) : all;
+      $('#st-n').textContent = String(all.length);
+      $('#st-total').textContent = money.format(all.reduce((s, a) => s + (Number(a.price) || 0), 0));
+      $('#st-last').textContent = all[0]?.name ?? '—';
+      list.innerHTML = items.length
+        ? items
+            .map((a) => {
+              const c = cats.get(a.cat) ?? cats.get('otro')!;
+              const meta = [a.brand, a.date, a.km && `${a.km} km`, a.price && money.format(Number(a.price))].filter(Boolean).map(esc).join(' · ');
+              const where = /^https?:\/\//.test(a.where) ? `<a href="${esc(a.where)}" target="_blank" rel="noopener">Ver tienda ↗</a>` : esc(a.where);
+              return `<div class="acc-card" data-id="${a.id}">
+                ${a.photo ? `<img src="${a.photo}" alt="${esc(a.name)}" />` : `<div class="acc-ph">${c.ic}</div>`}
+                <div class="acc-body">
+                  <span class="badge">${c.ic} ${esc(c.l)}</span>
+                  <h3>${esc(a.name)}</h3>
+                  ${meta ? `<p class="acc-meta">${meta}</p>` : ''}
+                  ${a.where ? `<p class="acc-meta">${where}</p>` : ''}
+                  ${a.notes ? `<p>${esc(a.notes)}</p>` : ''}
+                  <div class="acc-btns"><button class="btn ghost" data-act="edit">Editar</button><button class="btn ghost" data-act="del">Eliminar</button></div>
+                </div>
+              </div>`;
+            })
+            .join('')
+        : `<p class="spot-empty">${filter ? 'Nada en esta categoría.' : 'Aún no registras accesorios. ¡Agrega el primero!'}</p>`;
+      if (animate && !reduced && items.length)
+        gsap.fromTo('.acc-card', { autoAlpha: 0, y: 24, scale: 0.97 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.5, stagger: 0.05, ease: 'power3.out' });
+    }
+
+    function resetForm() {
+      form.reset();
+      editing = null;
+      $('#save').textContent = 'Guardar';
+      $('#cancel').hidden = true;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const file = fd.get('photo') as File;
+      const prev = load().find((a) => a.id === editing);
+      const item: Acc = {
+        id: editing ?? crypto.randomUUID(),
+        added: prev?.added ?? Date.now(),
+        name: String(fd.get('name')),
+        cat: String(fd.get('cat')),
+        brand: String(fd.get('brand')),
+        price: String(fd.get('price')),
+        date: String(fd.get('date')),
+        km: String(fd.get('km')),
+        where: String(fd.get('where')),
+        notes: String(fd.get('notes')),
+        photo: file?.size ? await shrinkPhoto(file) : prev?.photo,
+      };
+      if (!store.upsert(item)) return;
+      resetForm();
+      render();
+      if (!reduced) gsap.fromTo(`[data-id="${item.id}"]`, { boxShadow: '0 0 0 3px var(--accent)' }, { boxShadow: '0 0 0 0px var(--accent)', duration: 1.2, delay: 0.4 });
+    });
+    $('#cancel').addEventListener('click', resetForm);
+
+    list.addEventListener('click', (e) => {
+      const btn = (e.target as Element).closest<HTMLButtonElement>('[data-act]');
+      const card = btn?.closest<HTMLElement>('.acc-card');
+      if (!btn || !card) return;
+      const id = card.dataset.id!;
+      if (btn.dataset.act === 'del') {
+        if (!confirm('¿Eliminar este accesorio?')) return;
+        const remove = () => { store.remove(id); render(false); };
+        reduced ? remove() : gsap.to(card, { autoAlpha: 0, scale: 0.9, duration: 0.3, ease: 'power2.in', onComplete: remove });
+        return;
+      }
+      const a = load().find((x) => x.id === id)!;
+      for (const k of ['name', 'cat', 'brand', 'price', 'date', 'km', 'where', 'notes'] as const)
+        (form.elements.namedItem(k) as HTMLInputElement).value = a[k] ?? '';
+      editing = id;
+      $('#save').textContent = 'Guardar cambios';
+      $('#cancel').hidden = false;
+      form.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    $('#chips').addEventListener('click', (e) => {
+      const chip = (e.target as Element).closest<HTMLButtonElement>('.chip');
+      if (!chip) return;
+      filter = chip.dataset.cat ?? '';
+      document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === chip));
+      render();
+    });
+
+    $('#export').addEventListener('click', () => store.exportJSON('accesorios-dash125.json'));
+    $<HTMLInputElement>('#import').addEventListener('change', async (e) => {
+      const input = e.target as HTMLInputElement;
+      const file = input.files?.[0];
+      if (!file) return;
+      if (await store.importJSON(file, (a) => Boolean(a.name))) render();
+      else alert('El archivo no es un respaldo válido de accesorios.');
+      input.value = '';
+    });
+
+    render();
+  </script>
+</Base>

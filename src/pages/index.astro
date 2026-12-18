@@ -1,0 +1,53 @@
+---
+import Base from '../layouts/Base.astro';
+import { sections, quickSpecs } from '../data/manual';
+const cats = ['Técnico', 'Básico', 'Referencia'] as const;
+// Mosaico decorativo (como los avatares de astro.build): figuras del manual en círculos; '' = círculo vacío.
+const art = [
+  '', 'p72-2', '', 'p23-4',
+  'p65-1', 'p24-1', '', 'p66-1',
+  '', 'p22-1', 'p70-2', '',
+  'p32-2', '', 'p74-3', 'p27-1',
+  'p49-1', 'p67-2', '', 'p73-1',
+  '', 'p64-1', 'p68-1', 'p25-1',
+  'p63-3', '', 'p31-2', '',
+];
+---
+<Base title="Manual" current="/" banner>
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>Manual Dash 125</h1>
+      <p>Ajustes, calibraciones y mantenimiento de tu Hero Dash 125. Con fotos del manual, también sin internet en el taller.</p>
+      <div class="cta">
+        <a class="pill" href="/bujia">Empezar por la bujía <span>⚡</span></a>
+        <a class="link" href="/mantenimiento">Ver programa de mantenimiento <span>→</span></a>
+      </div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      {art.map((src) => (src ? <img src={`/img/${src}.webp`} alt="" loading="lazy" /> : <span />))}
+      <p>Figuras del manual oficial. <a href="/tablero">Ver vistas de la moto</a></p>
+    </div>
+  </section>
+
+  <div class="content">
+    <h2 class="group">Datos rápidos</h2>
+    <dl class="quick">
+      {quickSpecs.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+    </dl>
+
+    {cats.map((c) => (
+      <section>
+        <h2 class="group">{c}</h2>
+        <div class="grid">
+          {sections.filter((s) => s.cat === c).map((s) => (
+            <a class="card" href={`/${s.slug}`}>
+              <span class="ic">{s.icon}</span>
+              <h3>{s.title}</h3>
+              <p>{s.summary}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+</Base>

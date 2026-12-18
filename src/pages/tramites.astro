@@ -1,0 +1,293 @@
+---
+import Base from '../layouts/Base.astro';
+import { expenseCats as cats } from '../data/manual';
+---
+<Base title="Gastos y trámites" description="Registro de gastos y vencimientos de tenencia, placas, seguro y verificación de tu Hero Dash 125." current="/tramites">
+  <article class="content">
+    <div class="crumbs"><a href="/">Inicio</a> / Gastos y trámites</div>
+    <h1>💳 Gastos y trámites</h1>
+    <p class="lead">Tenencia, placas, seguro, verificación, licencia, multas y cualquier gasto de la moto, con fechas de vencimiento. Se guarda en este navegador.</p>
+
+    <div class="acc-stats">
+      <div><b id="st-year">$0</b><span id="st-year-l">gastado este año</span></div>
+      <div><b id="st-total">$0</b><span>gastado en total</span></div>
+      <div><b id="st-next">—</b><span id="st-next-l">próximo vencimiento</span></div>
+    </div>
+
+    <h2>Próximos vencimientos</h2>
+    <div id="due" class="due"></div>
+
+    <h2>Registrar gasto o trámite</h2>
+    <form id="tf" class="logform">
+      <label class="field">Tipo
+        <select name="cat" class="sel">
+          {cats.map(([v, ic, l]) => <option value={v}>{ic} {l}</option>)}
+        </select>
+      </label>
+      <label class="field">Concepto <input name="name" type="text" required placeholder="Tenencia 2027, póliza anual…" /></label>
+      <label class="field">Monto <input name="amount" type="number" min="0" step="0.01" inputmode="decimal" required /></label>
+      <label class="field">Fecha de pago <input name="date" type="date" required /></label>
+      <label class="field">Vence / renovar el <input name="due" type="date" /></label>
+      <label class="field">Folio / póliza / placa <input name="ref" type="text" /></label>
+      <label class="field wide">Proveedor (aseguradora, oficina, taller) <input name="vendor" type="text" /></label>
+      <label class="field wide">Notas <input name="notes" type="text" /></label>
+      <label class="field wide">Comprobante (foto) <input name="photo" type="file" accept="image/*" capture="environment" /></label>
+      <div class="wide acc-actions">
+        <button class="btn" type="submit" id="save">Guardar</button>
+        <button class="btn ghost" type="button" id="cancel" hidden>Cancelar edición</button>
+      </div>
+    </form>
+
+    <h2>Gasto por tipo</h2>
+    <div id="bars" class="bars"></div>
+
+    <h2>Historial</h2>
+    <div class="hist-filters">
+      <select id="year" class="sel" aria-label="Año"></select>
+      <div class="chips" id="chips">
+        <button class="chip on" data-cat="">Todos</button>
+        {cats.map(([v, ic, l]) => <button class="chip" data-cat={v}>{ic} {l.split(' /')[0]}</button>)}
+      </div>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Fecha</th><th>Tipo</th><th>Concepto</th><th>Monto</th><th>Vence</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+        <tfoot><tr><th colspan="3">Total mostrado</th><th id="sum">$0</th><th colspan="2"></th></tr></tfoot>
+      </table>
+    </div>
+
+    <p class="acc-io">
+      <button id="csv" class="btn ghost" type="button">Exportar CSV</button>
+      <button id="export" class="btn ghost" type="button">Exportar respaldo (JSON)</button>
+      <label class="btn ghost">Importar respaldo <input id="import" type="file" accept="application/json" hidden /></label>
+    </p>
+  </article>
+
+  <script>
+    import { gsap } from 'gsap';
+    import { expenseCats } from '../data/manual';
+    import { createStore, download, esc, money, shrinkPhoto, today } from '../scripts/store';
+
+    type Exp = { id: string; cat: string; name: string; amount: number; date: string; due: string; ref: string; vendor: string; notes: string; photo?: string };
+    const store = createStore<Exp>('dash125-tramites');
+    const cats = new Map(expenseCats.map(([v, ic, l, renews]) => [v, { ic, l, renews }]));
+    const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const DAY = 86_400_000;
+    const daysUntil = (d: string) => Math.round((Date.parse(d) - Date.parse(today())) / DAY);
+
+    const form = $<HTMLFormElement>('#tf');
+    const yearSel = $<HTMLSelectElement>('#year');
+    let filterCat = '';
+    let editing: string | null = null;
+
+    /** Solo el registro más reciente de cada tipo+folio cuenta como vigente (al renovar, el anterior deja de avisar). */
+    function currentDues(all: Exp[]) {
+      const latest = new Map<string, Exp>();
+      for (const e of all.filter((x) => x.due).sort((a, b) => a.date.localeCompare(b.date)))
+        latest.set(`${e.cat}|${e.ref.trim().toLowerCase()}`, e);
+      return [...latest.values()].sort((a, b) => a.due.localeCompare(b.due));
+    }
+
+    function dueLabel(days: number) {
+      if (days < 0) return { cls: 'over', txt: `Venció hace ${-days} día${days === -1 ? '' : 's'}` };
+      if (days === 0) return { cls: 'over', txt: 'Vence hoy' };
+      return { cls: days <= 30 ? 'soon' : 'ok', txt: `Faltan ${days} día${days === 1 ? '' : 's'}` };
+    }
+
+    function render(animate = true) {
+      const all = store.load();
+      const year = today().slice(0, 4);
+
+      // Totales
+      $('#st-year').textContent = money.format(all.filter((e) => e.date.startsWith(year)).reduce((s, e) => s + e.amount, 0));
+      $('#st-year-l').textContent = `gastado en ${year}`;
+      $('#st-total').textContent = money.format(all.reduce((s, e) => s + e.amount, 0));
+
+      // Vencimientos
+      const dues = currentDues(all);
+      const next = dues[0]; // ordenados por fecha: lo vencido primero, es lo más urgente
+      $('#st-next').textContent = next ? `${cats.get(next.cat)?.ic ?? ''} ${dueLabel(daysUntil(next.due)).txt}` : '—';
+      $('#st-next-l').textContent = next ? `${next.name} · ${next.due}` : 'próximo vencimiento';
+      $('#due').innerHTML = dues.length
+        ? dues
+            .map((e) => {
+              const c = cats.get(e.cat) ?? cats.get('otro')!;
+              const d = dueLabel(daysUntil(e.due));
+              return `<div class="due-item ${d.cls}" data-id="${e.id}">
+                <span class="ic">${c.ic}</span>
+                <span class="due-txt"><b>${esc(e.name)}</b><small>${esc(c.l)}${e.ref ? ` · ${esc(e.ref)}` : ''} · ${esc(e.due)}</small></span>
+                <span class="due-badge">${d.txt}</span>
+                <button class="btn ghost" data-act="ics" title="Agregar recordatorio al calendario">📅</button>
+                <button class="btn ghost" data-act="renew" title="Registrar renovación">Renovar</button>
+              </div>`;
+            })
+            .join('')
+        : '<p class="spot-empty">Sin vencimientos. Al registrar tenencia, placas, seguro o verificación, pon la fecha en "Vence / renovar el".</p>';
+
+      // Barras por tipo (año seleccionado)
+      const years = [...new Set([year, ...all.map((e) => e.date.slice(0, 4))])].sort().reverse();
+      const selYear = yearSel.value || year;
+      yearSel.innerHTML = ['<option value="all">Todos los años</option>', ...years.map((y) => `<option value="${y}">${y}</option>`)].join('');
+      yearSel.value = years.includes(selYear) || selYear === 'all' ? selYear : year;
+      const inYear = all.filter((e) => yearSel.value === 'all' || e.date.startsWith(yearSel.value));
+      const byCat = [...cats.keys()].map((k) => [k, inYear.filter((e) => e.cat === k).reduce((s, e) => s + e.amount, 0)] as const).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+      const max = Math.max(1, ...byCat.map(([, v]) => v));
+      $('#bars').innerHTML = byCat.length
+        ? byCat.map(([k, v]) => `<div class="bar"><span>${cats.get(k)!.ic} ${esc(cats.get(k)!.l)}</span><div class="bar-track"><i style="--w:${(v / max) * 100}%"></i></div><b>${money.format(v)}</b></div>`).join('')
+        : '<p class="spot-empty">Sin gastos en este periodo.</p>';
+
+      // Historial
+      const rows = inYear.filter((e) => !filterCat || e.cat === filterCat).sort((a, b) => b.date.localeCompare(a.date));
+      $('#rows').innerHTML = rows.length
+        ? rows
+            .map((e) => {
+              const c = cats.get(e.cat) ?? cats.get('otro')!;
+              const extra = [e.ref, e.vendor, e.notes].filter(Boolean).map(esc).join(' · ');
+              return `<tr data-id="${e.id}">
+                <td>${esc(e.date)}</td><td>${c.ic} ${esc(c.l)}</td>
+                <td><b>${esc(e.name)}</b>${extra ? `<br><small class="acc-meta">${extra}</small>` : ''}${e.photo ? ` <a href="${e.photo}" target="_blank" title="Ver comprobante">🧾</a>` : ''}</td>
+                <td>${money.format(e.amount)}</td><td>${esc(e.due || '—')}</td>
+                <td class="row-btns"><button class="btn ghost" data-act="edit">Editar</button><button class="btn ghost" data-act="del" aria-label="Eliminar">✕</button></td>
+              </tr>`;
+            })
+            .join('')
+        : '<tr><td colspan="6" style="color:var(--muted)">Sin registros.</td></tr>';
+      $('#sum').textContent = money.format(rows.reduce((s, e) => s + e.amount, 0));
+
+      if (animate && !reduced) {
+        if (byCat.length) gsap.fromTo('.bar-track i', { scaleX: 0 }, { scaleX: 1, duration: 0.9, ease: 'power3.out', stagger: 0.06 });
+        if (dues.length) gsap.fromTo('.due-item', { autoAlpha: 0, x: -16 }, { autoAlpha: 1, x: 0, duration: 0.45, stagger: 0.06, ease: 'power2.out' });
+        if (document.querySelector('.due-item.over'))
+          gsap.from('.due-item.over .due-badge', { scale: 1.12, repeat: 3, yoyo: true, duration: 0.3, ease: 'sine.inOut', delay: 0.5 });
+      }
+    }
+
+    function resetForm() {
+      form.reset();
+      form.date.value = today();
+      dueAuto = false;
+      suggestDue();
+      editing = null;
+      $('#save').textContent = 'Guardar';
+      $('#cancel').hidden = true;
+    }
+
+    function fill(e: Exp, asRenewal = false) {
+      for (const k of ['cat', 'name', 'amount', 'date', 'due', 'ref', 'vendor', 'notes'] as const)
+        (form.elements.namedItem(k) as HTMLInputElement).value = String(e[k] ?? '');
+      if (asRenewal) {
+        // Renovar: nuevo registro con la misma info, pagado hoy y vencimiento un año después del anterior.
+        const d = new Date(e.due + 'T12:00:00');
+        d.setFullYear(d.getFullYear() + 1);
+        form.date.value = today();
+        (form.elements.namedItem('due') as HTMLInputElement).value = d.toISOString().slice(0, 10);
+        (form.elements.namedItem('name') as HTMLInputElement).value = e.name.replace(/\b(20\d\d)\b/, (y) => String(Number(y) + 1));
+      }
+      dueAuto = false;
+      editing = asRenewal ? null : e.id;
+      $('#save').textContent = asRenewal ? 'Guardar renovación' : 'Guardar cambios';
+      $('#cancel').hidden = false;
+      form.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    }
+
+    /** Evento de calendario (.ics) el día del vencimiento con aviso 7 días antes. */
+    function ics(e: Exp) {
+      const d = e.due.replaceAll('-', '');
+      const end = new Date(e.due + 'T12:00:00');
+      end.setDate(end.getDate() + 1);
+      const body = [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Hero Dash 125//Manual//ES', 'BEGIN:VEVENT',
+        `UID:${e.id}@dash125`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
+        `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${end.toISOString().slice(0, 10).replaceAll('-', '')}`,
+        `SUMMARY:Vence: ${e.name} (moto)`, `DESCRIPTION:${[cats.get(e.cat)?.l, e.ref, e.vendor].filter(Boolean).join(' · ')}`,
+        'BEGIN:VALARM', 'TRIGGER:-P7D', 'ACTION:DISPLAY', `DESCRIPTION:En 7 días vence ${e.name}`, 'END:VALARM',
+        'END:VEVENT', 'END:VCALENDAR',
+      ].join('\r\n');
+      download(`vence-${e.cat}-${e.due}.ics`, body, 'text/calendar');
+    }
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(form);
+      const file = fd.get('photo') as File;
+      const prev = store.load().find((x) => x.id === editing);
+      const item: Exp = {
+        id: editing ?? crypto.randomUUID(),
+        cat: String(fd.get('cat')),
+        name: String(fd.get('name')),
+        amount: Number(fd.get('amount')) || 0,
+        date: String(fd.get('date')),
+        due: String(fd.get('due')),
+        ref: String(fd.get('ref')),
+        vendor: String(fd.get('vendor')),
+        notes: String(fd.get('notes')),
+        photo: file?.size ? await shrinkPhoto(file) : prev?.photo,
+      };
+      if (!store.upsert(item)) return;
+      resetForm();
+      render();
+    });
+    $('#cancel').addEventListener('click', resetForm);
+
+    // Tipos que vencen (tenencia, seguro…): si no hay vencimiento, proponer un año después de la fecha de pago.
+    const dueIn = form.elements.namedItem('due') as HTMLInputElement;
+    let dueAuto = false;
+    function suggestDue() {
+      if (dueIn.value && !dueAuto) return;
+      const renews = cats.get(form.cat.value)?.renews;
+      const d = new Date(form.date.value + 'T12:00:00');
+      if (!renews || isNaN(d.getTime())) { if (dueAuto) dueIn.value = ''; return; }
+      d.setFullYear(d.getFullYear() + 1);
+      dueIn.value = d.toISOString().slice(0, 10);
+      dueAuto = true;
+    }
+    form.cat.addEventListener('change', suggestDue);
+    form.date.addEventListener('change', suggestDue);
+    dueIn.addEventListener('input', () => (dueAuto = false));
+
+    document.addEventListener('click', (ev) => {
+      const btn = (ev.target as Element).closest<HTMLButtonElement>('[data-act]');
+      const host = btn?.closest<HTMLElement>('[data-id]');
+      if (!btn || !host) return;
+      const e = store.load().find((x) => x.id === host.dataset.id);
+      if (!e) return;
+      if (btn.dataset.act === 'edit') fill(e);
+      else if (btn.dataset.act === 'renew') fill(e, true);
+      else if (btn.dataset.act === 'ics') ics(e);
+      else if (btn.dataset.act === 'del' && confirm(`¿Eliminar "${e.name}"?`)) {
+        const remove = () => { store.remove(e.id); render(false); };
+        reduced ? remove() : gsap.to(host, { autoAlpha: 0, x: 30, duration: 0.3, ease: 'power2.in', onComplete: remove });
+      }
+    });
+
+    $('#chips').addEventListener('click', (ev) => {
+      const chip = (ev.target as Element).closest<HTMLButtonElement>('.chip');
+      if (!chip) return;
+      filterCat = chip.dataset.cat ?? '';
+      document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === chip));
+      render(false);
+    });
+    yearSel.addEventListener('change', () => render());
+
+    $('#csv').addEventListener('click', () => {
+      const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = store.load().sort((a, b) => a.date.localeCompare(b.date)).map((e) => [e.date, cats.get(e.cat)?.l, e.name, e.amount, e.due, e.ref, e.vendor, e.notes].map(q).join(','));
+      download('gastos-tramites-dash125.csv', ['fecha,tipo,concepto,monto,vence,folio,proveedor,notas', ...lines].join('\n'), 'text/csv');
+    });
+    $('#export').addEventListener('click', () => store.exportJSON('gastos-tramites-dash125.json'));
+    $<HTMLInputElement>('#import').addEventListener('change', async (ev) => {
+      const input = ev.target as HTMLInputElement;
+      const file = input.files?.[0];
+      if (!file) return;
+      if (await store.importJSON(file, (e) => Boolean(e.name) && typeof e.amount === 'number')) render();
+      else alert('El archivo no es un respaldo válido de gastos y trámites.');
+      input.value = '';
+    });
+
+    form.date.value = today();
+    suggestDue();
+    render();
+  </script>
+</Base>

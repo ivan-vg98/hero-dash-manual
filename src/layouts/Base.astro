@@ -1,0 +1,95 @@
+---
+import '../styles/global.css';
+import { sections } from '../data/manual';
+interface Props { title: string; description?: string; current?: string; banner?: boolean }
+const { title, description = 'Manual técnico de la Hero Dash 125: ajustes, calibraciones y mantenimiento.', current = '', banner = false } = Astro.props;
+const top = [
+  ['/', '🏠', 'Inicio'],
+  ['/servicios', '🗒️', 'Mis servicios'],
+  ['/accesorios', '🧰', 'Mis accesorios'],
+  ['/tramites', '💳', 'Gastos y trámites'],
+  ['/mantenimiento', '📅', 'Mantenimiento'],
+  ['/problemas', '🩺', 'Problemas'],
+];
+const groups = (['Técnico', 'Básico', 'Referencia'] as const).map((c) => [c, sections.filter((s) => s.cat === c)] as const);
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#d62828" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛵</text></svg>" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <title>{title} · Hero Dash 125</title>
+    <script is:inline>
+      (() => {
+        const t = localStorage.getItem('theme') || 'auto';
+        document.documentElement.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t;
+        // Oculta el hero hasta que GSAP lo anime; si el JS no carga en 2.5 s, se muestra igual.
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.documentElement.classList.add('anim');
+          setTimeout(() => document.documentElement.classList.remove('anim'), 2500);
+        }
+      })();
+      if ('serviceWorker' in navigator && location.hostname !== 'localhost') navigator.serviceWorker.register('/sw.js');
+    </script>
+  </head>
+  <body>
+    <header class="hdr">
+      <button class="icon-btn menu" id="menu" aria-label="Menú" aria-controls="sb" aria-expanded="false">☰</button>
+      <a href="/" class="brand"><span class="mark">H</span> Hero <b>DASH 125</b> <span class="docs">MANUAL</span></a>
+      <button class="search-btn" id="open-search" type="button">
+        <span>🔍 Buscar</span><kbd>⌘K</kbd>
+      </button>
+      <button id="theme" class="theme-sw" type="button" role="switch" aria-checked="false" aria-label="Modo oscuro" title="Cambiar tema">
+        <span class="theme-knob">
+          <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /><path d="M12 1.5v3M12 19.5v3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M1.5 12h3M19.5 12h3M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" /></svg>
+          <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1Z" /></svg>
+        </span>
+      </button>
+    </header>
+
+    <div class="shell">
+      <aside class="sb" id="sb">
+        <nav class="sb-top">
+          {top.map(([href, ic, label]) => (
+            <a href={href} class={current === href ? 'on' : ''}><span>{ic}</span>{label}</a>
+          ))}
+        </nav>
+        {groups.map(([cat, list]) => (
+          <details open>
+            <summary>{cat}</summary>
+            {list.map((s) => <a href={`/${s.slug}`} class={current === `/${s.slug}` ? 'on' : ''}>{s.title}</a>)}
+          </details>
+        ))}
+      </aside>
+
+      <div class="main">
+        {banner && (
+          <div class="banner">Nuevo: bitácora de servicios y modo sin conexión. <a href="/servicios">Ver Mis servicios</a></div>
+        )}
+        <main><slot /></main>
+        <footer class="foot">
+          Basado en el Manual de Usuario Hero DASH 125 (Colombia). Para trabajos complejos acude a un concesionario autorizado.
+        </footer>
+      </div>
+    </div>
+
+    <dialog id="search" class="spot" aria-label="Buscar en el manual">
+      <div class="spot-panel">
+        <div class="spot-input">
+          <span class="spot-ic">🔍</span>
+          <input id="sq" type="text" placeholder="Buscar en el manual…" autocomplete="off" spellcheck="false" role="combobox" aria-controls="sr" aria-expanded="true" />
+          <kbd>esc</kbd>
+        </div>
+        <div id="sr" class="spot-results" role="listbox"></div>
+        <div class="spot-foot"><span><kbd>↑</kbd><kbd>↓</kbd> navegar</span><span><kbd>↵</kbd> abrir</span><span><kbd>esc</kbd> cerrar</span></div>
+      </div>
+    </dialog>
+
+    <script>import '../scripts/app';</script>
+  </body>
+</html>

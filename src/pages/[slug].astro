@@ -1,0 +1,66 @@
+---
+import Base from '../layouts/Base.astro';
+import { sections, slugify as id, type Section } from '../data/manual';
+
+export function getStaticPaths() {
+  return sections.map((s, i) => ({ params: { slug: s.slug }, props: { s, prev: sections[i - 1], next: sections[i + 1] } }));
+}
+interface Props { s: Section; prev?: Section; next?: Section }
+const { s, prev, next } = Astro.props;
+const toc = s.blocks.filter((b) => b.h).map((b) => b.h!);
+---
+<Base title={s.title} description={s.summary} current={`/${s.slug}`}>
+  <div class="doc">
+    <article class="content">
+      <div class="crumbs"><a href="/">Inicio</a> / {s.cat}</div>
+      <h1>{s.icon} {s.title}</h1>
+      <p class="lead"><span class="badge">{s.cat}</span>Manual pág. {s.page}</p>
+
+      {s.specs && (
+        <div class="specs tbl"><table><tbody>
+          {s.specs.map(([k, v]) => <tr><th>{k}</th><td>{v}</td></tr>)}
+        </tbody></table></div>
+      )}
+
+      {s.blocks.map((b) => (
+        <>
+          {b.h && <h2 id={id(b.h)}>{b.h}</h2>}
+          {b.p && <p>{b.p}</p>}
+          {b.steps && <ol class="steps">{b.steps.map((t) => <li>{t}</li>)}</ol>}
+          {b.list && <ul>{b.list.map((t) => <li>{t}</li>)}</ul>}
+          {b.table && (
+            <div class="tbl"><table>
+              <thead><tr>{b.table.head.map((h) => <th>{h}</th>)}</tr></thead>
+              <tbody>{b.table.rows.map((r) => <tr>{r.map((c) => <td>{c}</td>)}</tr>)}</tbody>
+            </table></div>
+          )}
+          {b.imgs && (
+            <div class="figs">
+              {b.imgs.map(([src, cap]) => (
+                <figure>
+                  <a href={`/img/${src}.webp`} target="_blank"><img src={`/img/${src}.webp`} alt={cap} loading="lazy" decoding="async" /></a>
+                  <figcaption>{cap}</figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
+          {b.warn && <div class="callout warn">⚠️ {b.warn}</div>}
+          {b.note && <div class="callout note">ℹ️ {b.note}</div>}
+        </>
+      ))}
+
+      <nav class="pager">
+        {prev ? <a href={`/${prev.slug}`}><small>← Anterior</small>{prev.title}</a> : <span />}
+        {next ? <a href={`/${next.slug}`} style="text-align:right"><small>Siguiente →</small>{next.title}</a> : <span />}
+      </nav>
+    </article>
+
+    {toc.length > 1 && (
+      <aside class="toc">
+        <h2>En esta página</h2>
+        <a href="#">{s.title}</a>
+        {toc.map((h) => <a href={`#${id(h)}`}>{h}</a>)}
+      </aside>
+    )}
+  </div>
+</Base>
