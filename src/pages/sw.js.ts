@@ -4,7 +4,7 @@ import { sections } from '../data/manual';
 // Service worker generado en build: precachea todas las páginas e imágenes para uso offline.
 export function GET() {
   const imgs = fs.readdirSync('public/img').map((f) => `/img/${f}`);
-  const urls = ['/', '/servicios', '/accesorios', '/tramites', '/search.json', ...sections.map((s) => `/${s.slug}`), ...imgs, '/manifest.webmanifest', '/icon-192.png'];
+  const urls = ['/', '/partes', '/servicios', '/accesorios', '/tramites', '/search.json', ...sections.map((s) => `/${s.slug}`), ...imgs, '/manifest.webmanifest', '/icon-192.png'];
   const version = `v-${Date.now()}`;
   const code = `const CACHE='${version}';const URLS=${JSON.stringify(urls)};
 const ASSETS=async c=>{const h=await (await fetch('/')).text();return c.addAll([...new Set(h.match(/\\/_astro\\/[^"'\\s)]+/g)||[])]);};

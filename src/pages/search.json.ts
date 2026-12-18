@@ -18,6 +18,7 @@ export function GET() {
       })),
   ]);
   const tools = [
+    { u: '/partes', i: '🛵', t: 'Conoce tu moto', c: 'Herramientas', d: 'Ubica las partes: qué se cambia, qué se ajusta y por dónde', k: 'partes piezas ubicacion donde esta identificar overview filtro aceite chicote carburador amortiguador bujia bateria varilla tapon drenaje' },
     { u: '/servicios', i: '🗒️', t: 'Mis servicios', c: 'Herramientas', d: 'Calculadora de próximo mantenimiento y bitácora', k: 'bitacora registro km kilometraje proximo servicio calculadora' },
     { u: '/tramites', i: '💳', t: 'Gastos y trámites', c: 'Herramientas', d: 'Tenencia, placas, seguro, verificación y gastos con vencimientos', k: 'gastos tenencia refrendo placas tarjeta circulacion seguro poliza verificacion licencia multa vencimiento renovar pago dinero' },
     { u: '/accesorios', i: '🧰', t: 'Mis accesorios', c: 'Herramientas', d: 'Documenta ligas, cubrepuños, cubreasientos y más', k: 'accesorios ligas pulpos cubrepuños cubrepunos puños cubreasiento funda asiento baul parrilla defensa slider usb alarma calcas' },

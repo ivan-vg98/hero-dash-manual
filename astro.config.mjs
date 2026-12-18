@@ -1,3 +1,7 @@
 import { defineConfig } from 'astro/config';
 // Todo inline: el sitio funciona offline con solo HTML + /img precacheados por el service worker.
-export default defineConfig({ build: { inlineStylesheets: 'always' } });
+// prefetch: las páginas se descargan al pasar el cursor, así la navegación es casi instantánea.
+export default defineConfig({
+  build: { inlineStylesheets: 'always' },
+  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
+});

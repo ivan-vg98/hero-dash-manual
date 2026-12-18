@@ -44,7 +44,7 @@ const input = $<HTMLInputElement>('#sq')!;
 const results = $('#sr')!;
 const strip = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-const SUGGESTED = ['/bujia', '/frenos', '/acelerador', '/aceite-motor', '/mantenimiento', '/servicios', '/tramites', '/accesorios'];
+const SUGGESTED = ['/partes', '/bujia', '/frenos', '/acelerador', '/aceite-motor', '/mantenimiento', '/servicios', '/tramites', '/accesorios'];
 let index: Item[] | undefined;
 let active = 0;
 
@@ -212,16 +212,11 @@ mm.add('(prefers-reduced-motion: no-preference)', () => {
     }
   }
 
-  // Título de página de documentación
-  const docH1 = $('article.content h1');
-  if (docH1 && !h1) {
-    const split = SplitText.create(docH1, { type: 'words', mask: 'words' });
-    gsap.from(split.words, { yPercent: 100, duration: 0.7, stagger: 0.05, ease: 'power3.out' });
-    gsap.from('.crumbs, .lead', { autoAlpha: 0, y: 10, duration: 0.5, delay: 0.25 });
-  }
-
   // Revelado al hacer scroll
-  const reveal = $$('.quick > div, .card, h2.group, .specs, ol.steps li, .figs figure, .callout, .tbl:not(.specs), article h2, .content > p, .content ul, .pager a, .logform');
+  // Solo lo que está debajo del pliegue: lo visible al llegar no parpadea al cambiar de página.
+  const reveal = $$('.quick > div, .card, h2.group, .specs, ol.steps li, .figs figure, .callout, .tbl:not(.specs), article h2, .content > p, .content ul, .pager a, .logform, .part').filter(
+    (el) => el.getBoundingClientRect().top > innerHeight,
+  );
   gsap.set(reveal, { autoAlpha: 0, y: 26 });
   ScrollTrigger.batch(reveal, {
     start: 'top 92%',

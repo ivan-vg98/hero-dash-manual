@@ -34,9 +34,28 @@ Comandos: `npm install` · `npm run dev` (http://localhost:4321) · `npm run bui
       Próximos vencimientos con días restantes (vencido / ≤30 días / ok), botón Renovar (+1 año), recordatorio .ics para
       calendario (aviso 7 días antes), gasto por tipo con barras, historial filtrable por año/tipo, CSV y respaldo JSON
 - [x] `src/scripts/store.ts`: helpers compartidos (localStorage, respaldo JSON, fotos reducidas, moneda, fecha local)
+- [x] `/partes` "Conoce tu moto": vistas laterales del manual con puntos numerados (ubicación aproximada), tarjetas de
+      consumibles, ajustes (chicotes, carburador/ralentí, i3s, amortiguador: solo inspección según el manual) y entradas
+      (varilla, drenajes, tapa de gasolina…), cada una con enlace al procedimiento; el build falla si un enlace apunta
+      a un subtítulo inexistente
+- [x] Visor 3D (three.js 0.187) en `/partes`: modelo procedural trazado sobre el dibujo del manual (`src/scripts/moto3d.ts`),
+      esquema 2027 negro/rojo o blanco y negro, giro automático, puntos 3D sincronizados con tarjetas y dibujos,
+      "Ver en la moto" orienta la cámara; three se descarga solo al llegar al visor
+- [x] Navegación sin "recarga rara": transición nativa entre páginas (header y sidebar fijos), prefetch al pasar el
+      cursor, scroll de la barra lateral conservado, sin re-animar lo que ya está en pantalla
 - [x] Paquetes al día: astro 7.5.2, gsap 3.15.1, @astrojs/check 0.9.12, typescript 6 (TS 7 aún no es compatible con @astrojs/check)
 
 ## Pendiente
+- [x] Modelo 3D refinado: carrocería "pillow" (malla en rejilla con borde redondeado y costados abombados), llantas
+      `LatheGeometry`, rines de aleación con 5 huecos y filete rojo, disco perforado + pinza roja, horquilla con botas,
+      calcomanías `DecalGeometry` ("DASH 125", franjas, faro luminoso), sombras reales y luz de contorno, palancas,
+      botoneras, direccionales ámbar, porta placa, guardafango trasero, pedal de arranque
+- [x] Visor estilo ejemplo `webgl_materials_car` de three.js: estudio gris con niebla, rejilla que avanza y ruedas
+      girando ("Andar"), carrocería metálica con clearcoat, visera de vidrio con transmisión, selectores de color
+      (carrocería, rines, visera); paneles más planos con aristas marcadas (radio de borde 3.5–4.5 cm)
+- [ ] Ideas para seguir refinando el 3D: carenaje trasero más bajo/estilizado (el dibujo lo hace alto), separar
+      paneles por color (cubierta inferior mate), textura de dibujo en las llantas, tapetes del piso
+- [ ] Modelo 3D realista: si se consigue un `.glb` de la Dash 125, cargarlo con GLTFLoader en lugar del procedural
 - [ ] Deploy (Netlify / Vercel / GitHub Pages: subir `dist/`) — requiere tu cuenta
 - [ ] Revisar contra el PDF valores ambiguos de la tabla de especificaciones (columnas mezcladas en el original)
 - [ ] Importar CSV en la bitácora (hoy solo exporta)

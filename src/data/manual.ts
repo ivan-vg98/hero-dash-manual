@@ -44,6 +44,66 @@ export const quickSpecs: [string, string][] = [
   ['Tanque', '5.5 L'],
 ];
 
+/** Pieza o punto de servicio para la página "Conoce tu moto". */
+export type Part = {
+  name: string;
+  icon: string;
+  group: 'consumible' | 'ajuste' | 'entrada';
+  where: string;
+  what: string;
+  spec?: string;
+  interval?: string;
+  img?: string;
+  /** [slug de la sección, subtítulo opcional] → enlace directo. */
+  to: [string, string?];
+  /** Ubicación en el dibujo: lado L/R y posición (% de la página original del manual). */
+  spot?: ['L' | 'R', number, number];
+};
+
+export const partGroups: [Part['group'], string, string][] = [
+  ['consumible', '🔁', 'Se sustituyen'],
+  ['ajuste', '🎚️', 'Ajustes y calibraciones'],
+  ['entrada', '🚪', 'Entradas, tapones y accesos'],
+];
+
+export const parts: Part[] = [
+  // ---- Se sustituyen ----
+  { name: 'Aceite de motor', icon: '🛢️', group: 'consumible', where: 'Se llena por el orificio de la varilla, lado derecho del motor.', what: 'Revisar nivel a diario; cambiar con el motor caliente.', spec: 'SAE 10W-30 SL (JASO MA) · 0.70 L', interval: 'Cambio cada 6000 km', img: 'p66-1', to: ['aceite-motor', 'Cambio de aceite y limpieza de malla'], spot: ['R', 33, 51] },
+  { name: 'Malla del filtro de aceite', icon: '🕸️', group: 'consumible', where: 'Tapa con resorte bajo el cárter, junto al perno de drenaje.', what: 'Se lava (no se cambia) en cada cambio de aceite; revisar O-ring.', interval: 'Cada cambio de aceite', img: 'p67-2', to: ['aceite-motor', 'Cambio de aceite y limpieza de malla'], spot: ['R', 38, 57] },
+  { name: 'Aceite de transmisión final', icon: '⚙️', group: 'consumible', where: 'Caja de engranes en el cubo de la rueda trasera, lado izquierdo.', what: 'Drenar por el perno inferior y llenar por el de control hasta el borde.', spec: 'SAE 10W-30 SJ · 0.10 L', interval: 'Cada 10 000 km o 1 año', img: 'p68-1', to: ['aceite-transmision'], spot: ['L', 74, 57] },
+  { name: 'Filtro de aire', icon: '🌬️', group: 'consumible', where: 'Caja del filtro sobre la transmisión, bajo la cubierta del cuerpo.', what: 'Elemento viscoso: no soplar ni lavar; reemplazar.', interval: 'Inspección 12 000 km · cambio 15 000 km', img: 'p62-2', to: ['filtro-aire', 'Filtro principal'], spot: ['L', 70, 45] },
+  { name: 'Filtro de aire secundario', icon: '🧽', group: 'consumible', where: 'Junto a la válvula de succión de aire (ASV), bajo la cubierta del cuerpo.', what: 'Lavar con solvente no inflamable y aceitar con SAE-90.', interval: 'Limpiar en cada servicio', img: 'p63-3', to: ['filtro-aire', 'Filtro de aire secundario (sistema ASV)'] },
+  { name: 'Bujía', icon: '⚡', group: 'consumible', where: 'En la culata, se llega quitando la cubierta central.', what: 'Limpiar y calibrar; cambiar si hay erosión o depósitos fuertes.', spec: 'Champion RG8YC · 0.8–0.9 mm', interval: 'Calibrar cada servicio · cambio 12 000 km', img: 'p69-1', to: ['bujia', 'Calibración'], spot: ['L', 54, 46] },
+  { name: 'Líquido de frenos', icon: '💧', group: 'consumible', where: 'Depósito del cilindro maestro en el manillar derecho (solo versión disco).', what: 'Nivel sobre la marca MIN; no mezclar DOT 3 con DOT 4.', spec: 'DOT 3 o DOT 4', interval: 'Cambio cada 2 años o 30 000 km', img: 'p22-1', to: ['frenos', 'Disco delantero: líquido y pastillas'], spot: ['R', 62, 19] },
+  { name: 'Pastillas de freno (disco)', icon: '🛑', group: 'consumible', where: 'En la pinza de la rueda delantera.', what: 'Cambiar ambas cuando el desgaste llegue al fondo de la ranura.', interval: 'Inspección cada servicio', img: 'p23-1', to: ['frenos', 'Disco delantero: líquido y pastillas'], spot: ['L', 22, 52] },
+  { name: 'Zapatas de freno (tambor)', icon: '🥁', group: 'consumible', where: 'Dentro del tambor de la rueda trasera (y delantera en versión tambor).', what: 'Cambiar cuando la flecha del brazo llega a la marca de referencia con freno a fondo.', interval: 'Inspección cada servicio', img: 'p70-3', to: ['frenos', 'Desgaste de zapatas (tambor)'], spot: ['R', 24, 59] },
+  { name: 'Correa de transmisión', icon: '➰', group: 'consumible', where: 'Dentro de la tapa de la transmisión (CVT), lado izquierdo.', what: 'Trabajo de taller: inspección y cambio con herramienta especial.', interval: 'Inspección cada 6000 km · cambio 24 000 km', to: ['mantenimiento', 'Intervalos especiales'], spot: ['L', 64, 53] },
+  { name: 'Batería', icon: '🔋', group: 'consumible', where: 'Detrás de la cubierta central delantera.', what: 'Sellada; desconectar primero (−) y conectar primero (+).', spec: '12V-4Ah ETZ-5 MF', img: 'p72-2', to: ['bateria-fusibles', 'Desmontaje'], spot: ['L', 34, 40] },
+  { name: 'Fusibles', icon: '🧯', group: 'consumible', where: 'Dos portafusibles junto a la batería, con repuestos incluidos.', what: 'Cambiar por uno del mismo amperaje con la llave en OFF.', spec: '15A + 10A ×2', img: 'p73-1', to: ['bateria-fusibles', 'Cambio de fusible'] },
+  { name: 'Bombillos', icon: '💡', group: 'consumible', where: 'Faro y posición tras la cubierta del faro; direccionales por debajo de los carenajes.', what: 'Usar solo la potencia especificada; no tocar el halógeno con los dedos.', spec: 'Faro 12V 35/35W halógeno', img: 'p75-1', to: ['bombillos', 'Faro y luz de posición'], spot: ['L', 29, 17] },
+  { name: 'Llantas', icon: '🛞', group: 'consumible', where: 'Del. 90/90-12 · Tras. 90/100-10, sin cámara.', what: 'Cambiar al aparecer el indicador TWI o con cortes/ampollas.', spec: '22 psi del. · 29 psi tras. (36 con parrillero)', interval: 'Presión cada mes en frío', img: 'p27-1', to: ['llantas', 'Presión en frío'], spot: ['R', 86, 60] },
+  { name: 'Aceite de la horquilla', icon: '🪜', group: 'consumible', where: 'Dentro de las barras de la suspensión delantera.', what: 'Trabajo de taller (requiere desarmar la horquilla).', spec: '103 ml por barra', interval: 'Cada 2 años o 20 000 km', to: ['suspension'], spot: ['R', 79, 47] },
+
+  // ---- Ajustes y calibraciones ----
+  { name: 'Chicote freno delantero (A, lado "1")', icon: '🔩', group: 'ajuste', where: 'Brazo del freno integrado, primera tuerca de ajuste.', what: 'Dejar 10–20 mm de juego libre en la punta de la palanca.', spec: 'Juego libre 10–20 mm', img: 'p23-4', to: ['frenos', 'Tipo tambor — Cable delantero derecho (A), lado "1"'] },
+  { name: 'Chicote freno integrado (B, lado "2")', icon: '🔩', group: 'ajuste', where: 'Brazo del freno integrado, segunda tuerca de ajuste (palanca izquierda).', what: 'Abrir holgura en la junta y regresar media vuelta.', spec: 'Juego libre 10–20 mm', img: 'p24-2', to: ['frenos', 'Tipo tambor — Cable delantero izquierdo (B), lado "2"'], spot: ['L', 38, 19] },
+  { name: 'Freno trasero', icon: '🔧', group: 'ajuste', where: 'Tuerca de ajuste en el brazo del freno trasero.', what: 'Girar la tuerca hasta 10–20 mm y asentar el corte en el pasador.', spec: 'Juego libre 10–20 mm', img: 'p24-1', to: ['frenos', 'Freno trasero'] },
+  { name: 'Chicote del acelerador (puño)', icon: '🎚️', group: 'ajuste', where: 'Ajustador bajo la funda de goma junto al puño derecho.', what: 'Aflojar contratuerca y girar el ajustador.', spec: 'Juego libre 0–3 mm', img: 'p64-1', to: ['acelerador', 'Ajuste en el puño (lado manillar)'] },
+  { name: 'Entrada al carburador: chicote y ralentí', icon: '🛠️', group: 'ajuste', where: 'Carburador bajo el compartimiento central (quitar compartimiento y cubierta del cuerpo).', what: 'Ajuste del chicote lado carburador y tornillo de tope para el ralentí (i3s en OFF, motor caliente).', spec: 'Ralentí 1700 ± 200 rpm', img: 'p70-2', to: ['ralenti'], spot: ['L', 60, 45] },
+  { name: 'Interruptor i3s del acelerador', icon: '♻️', group: 'ajuste', where: 'Tras el panel lateral derecho del piso.', what: 'Con acelerador abierto solo debe verse la línea negra del émbolo.', spec: 'Movimiento 3–5 mm en el ajustador', img: 'p65-2', to: ['acelerador', 'Ajuste del interruptor i3s del acelerador'] },
+  { name: 'Amortiguador trasero', icon: '🪝', group: 'ajuste', where: 'Entre el chasis y la transmisión, lado izquierdo.', what: 'El manual no trae ajuste de precarga para este modelo: solo inspección (empujar la agarradera trasera: movimiento suave y sin fugas). Si rebota o fuga, va al concesionario.', interval: 'Inspección cada servicio', to: ['suspension'], spot: ['L', 79, 47] },
+  { name: 'Enfoque del faro', icon: '🔦', group: 'ajuste', where: 'Perno del faro, quitando la cubierta del faro.', what: 'Aflojar el perno y subir o bajar el haz frente a una pared.', img: 'p46-2', to: ['faro'] },
+  { name: 'Holgura de válvulas', icon: '📏', group: 'ajuste', where: 'En la culata (tapa de válvulas).', what: 'Trabajo de taller; se mide en frío.', spec: 'Adm. 0.14 mm · Esc. 0.14 mm', interval: 'Inspección cada servicio', to: ['especificaciones', 'Motor'] },
+
+  // ---- Entradas, tapones y accesos ----
+  { name: 'Varilla de aceite (llenado)', icon: '📍', group: 'entrada', where: 'Lado derecho del motor, detrás del posapiés.', what: 'Medir sin enroscar; nivel entre marcas.', img: 'p66-1', to: ['aceite-motor', 'Revisar nivel (diario)'] },
+  { name: 'Perno de drenaje de aceite', icon: '🔽', group: 'entrada', where: 'Parte baja del cárter.', what: 'Drenar con el motor caliente sobre un recipiente.', img: 'p67-1', to: ['aceite-motor', 'Cambio de aceite y limpieza de malla'] },
+  { name: 'Pernos de control y drenaje de transmisión', icon: '🔽', group: 'entrada', where: 'Caja de transmisión final, cubo trasero izquierdo.', what: 'Usar arandelas de sello nuevas al reinstalar.', img: 'p68-1', to: ['aceite-transmision'] },
+  { name: 'Tapa del tanque de gasolina', icon: '⛽', group: 'entrada', where: 'Bajo el asiento; se abre con la llave en FUEL OPEN.', what: 'No llenar sobre el cuello; alinear las flechas al cerrar.', spec: '5.5 L, sin plomo', img: 'p25-2', to: ['combustible'], spot: ['L', 72, 33] },
+  { name: 'Tubo de drenaje del filtro de aire', icon: '🧪', group: 'entrada', where: 'Bajo la caja del filtro de aire.', what: 'Vaciar depósitos; más seguido con lluvia o tras lavar.', img: 'p63-2', to: ['filtro-aire', 'Tubo de drenaje del filtro'] },
+  { name: 'Compartimiento central y herramientas', icon: '🧰', group: 'entrada', where: 'Bajo el asiento (llave en SEAT OPEN).', what: 'Aquí está el kit: destornillador, alicate, llave de bujía 16 mm, llave 14 mm. Quitarlo da acceso al motor.', img: 'p55-1', to: ['carenajes', '1. Compartimiento central (baúl)'], spot: ['L', 58, 34] },
+];
+
 /** Categorías de "Mis accesorios": [id, icono, etiqueta]. */
 export const accessoryCats: [string, string, string][] = [
   ['ligas', '🪢', 'Ligas / pulpos'],

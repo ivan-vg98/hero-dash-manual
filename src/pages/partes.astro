@@ -1,0 +1,223 @@
+---
+import Base from '../layouts/Base.astro';
+import { parts, partGroups, sections, slugify } from '../data/manual';
+import { spotTo3D } from '../scripts/moto3d';
+
+// Recorte aplicado a las vistas laterales (scripts → public/img/side-*.webp), en % de la página original.
+const CROP = { x0: 5, y0: 5, w: 92, h: 66 };
+
+// Enlace a la sección; falla el build si el subtítulo no existe (evita anclas rotas).
+const href = ([slug, heading]: [string, string?]) => {
+  const s = sections.find((x) => x.slug === slug);
+  if (!s) throw new Error(`Parte enlaza a sección inexistente: ${slug}`);
+  if (!heading) return `/${slug}`;
+  if (!s.blocks.some((b) => b.h === heading)) throw new Error(`Subtítulo inexistente en /${slug}: ${heading}`);
+  return `/${slug}#${slugify(heading)}`;
+};
+
+let n = 0;
+const items = parts.map((p, i) => ({ ...p, i, num: p.spot ? ++n : 0, href: href(p.to) }));
+const spots = (side: 'L' | 'R') =>
+  items
+    .filter((p) => p.spot?.[0] === side)
+    .map((p) => ({ ...p, x: ((p.spot![1] - CROP.x0) / CROP.w) * 100, y: ((p.spot![2] - CROP.y0) / CROP.h) * 100 }));
+const spots3d = items.filter((p) => p.spot).map((p) => ({ ...p, pos: spotTo3D(...p.spot!).map((n) => n.toFixed(3)).join(',') }));
+const views = [
+  ['L', 'side-left', 'Lado izquierdo'],
+  ['R', 'side-right', 'Lado derecho'],
+] as const;
+---
+<Base title="Conoce tu moto" description="Partes de la Hero Dash 125 que debes saber identificar: consumibles, ajustes y entradas de servicio." current="/partes">
+  <article class="content wide-content">
+    <div class="crumbs"><a href="/">Inicio</a> / Conoce tu moto</div>
+    <h1>🛵 Conoce tu moto</h1>
+    <p class="lead">Las piezas que conviene saber ubicar: qué se cambia, qué se ajusta y por dónde se le pone o se le saca. Toca un punto del dibujo o una tarjeta para ir al procedimiento.</p>
+
+    <div class="m3d" id="m3d">
+      <div class="m3d-load">Cargando modelo 3D…</div>
+      {spots3d.map((p) => (
+        <button class="hs3" type="button" data-part={p.i} data-group={p.group} data-pos={p.pos} aria-label={p.name}>
+          <span>{p.num}</span>
+          <em>{p.name}</em>
+        </button>
+      ))}
+      <div class="m3d-bar">
+        <div class="seg" role="group" aria-label="Color">
+          <button type="button" data-scheme="negro" class="on">⬛ 2027 negro/rojo</button>
+          <button type="button" data-scheme="bn">◐ Blanco y negro</button>
+        </div>
+        <button type="button" class="seg-btn" id="m3d-drive">⏸ Andar</button>
+        <button type="button" class="seg-btn" id="m3d-rot">▶ Girar</button>
+        <button type="button" class="seg-btn" id="m3d-reset">⟲ Vista</button>
+        <div class="swatches">
+          <label title="Carrocería"><input type="color" data-color="body" value="#0a0a0d" /><span>Carrocería</span></label>
+          <label title="Rines y detalles"><input type="color" data-color="rim" value="#16161a" /><span>Rines</span></label>
+          <label title="Visera"><input type="color" data-color="glass" value="#ffffff" /><span>Visera</span></label>
+        </div>
+      </div>
+      <p class="m3d-hint">Arrastra para girar · rueda o pellizco para acercar · modelo ilustrativo, no a escala exacta</p>
+    </div>
+
+    <div class="views">
+      {views.map(([side, img, label]) => (
+        <figure class="view">
+          <div class="view-art">
+            <img src={`/img/${img}.webp`} alt={`Dibujo de la moto, ${label.toLowerCase()}`} />
+            {spots(side).map((p) => (
+              <button class="hs" type="button" style={`left:${p.x.toFixed(1)}%;top:${p.y.toFixed(1)}%`} data-part={p.i} data-group={p.group} aria-label={p.name}>
+                <span>{p.num}</span>
+                <em>{p.name}</em>
+              </button>
+            ))}
+          </div>
+          <figcaption>{label}</figcaption>
+        </figure>
+      ))}
+    </div>
+    <p class="hint">Ubicaciones aproximadas sobre el dibujo del manual. Las piezas sin número están cubiertas por carenajes.</p>
+
+    <div class="chips" id="pchips">
+      <button class="chip on" data-group="">Todo</button>
+      {partGroups.map(([g, ic, l]) => <button class="chip" data-group={g}>{ic} {l}</button>)}
+    </div>
+
+    {partGroups.map(([g, ic, l]) => (
+      <section class="pgroup" data-group={g}>
+        <h2>{ic} {l}</h2>
+        <div class="pgrid">
+          {items.filter((p) => p.group === g).map((p) => (
+            <div class="part" id={`part-${p.i}`} data-part={p.i}>
+              {p.img ? <img src={`/img/${p.img}.webp`} alt="" loading="lazy" /> : <div class="part-ph">{p.icon}</div>}
+              <div class="part-body">
+                <h3>{p.num > 0 && <span class="num">{p.num}</span>}{p.icon} {p.name}</h3>
+                <p class="acc-meta">📍 {p.where}</p>
+                <p>{p.what}</p>
+                {(p.spec || p.interval) && (
+                  <div class="tags">
+                    {p.spec && <span class="tag">{p.spec}</span>}
+                    {p.interval && <span class="tag soft">⏱ {p.interval}</span>}
+                  </div>
+                )}
+                <div class="part-links">
+                  <a class="link" href={p.href}>Ver procedimiento <span>→</span></a>
+                  {p.num > 0 && <button class="btn ghost" type="button" data-locate={p.i}>Ver en la moto</button>}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    ))}
+  </article>
+
+  <script>
+    import { gsap } from 'gsap';
+
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hotspots = [...document.querySelectorAll<HTMLElement>('.hs')];
+    const hotspots3d = [...document.querySelectorAll<HTMLElement>('.hs3')];
+    const card = (i: string) => document.getElementById(`part-${i}`)!;
+    const spot = (i: string) => hotspots.find((h) => h.dataset.part === i);
+
+    function link(i: string, on: boolean) {
+      card(i).classList.toggle('hl', on);
+      spot(i)?.classList.toggle('hl', on);
+      hotspots3d.find((h) => h.dataset.part === i)?.classList.toggle('hl', on);
+    }
+    for (const h of [...hotspots, ...hotspots3d]) {
+      h.addEventListener('pointerenter', () => link(h.dataset.part!, true));
+      h.addEventListener('pointerleave', () => link(h.dataset.part!, false));
+      h.addEventListener('click', () => {
+        const c = card(h.dataset.part!);
+        c.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+        if (!reduced) gsap.fromTo(c, { boxShadow: '0 0 0 4px var(--accent)' }, { boxShadow: '0 0 0 0px var(--accent)', duration: 1.4, delay: 0.4 });
+      });
+    }
+    document.querySelectorAll<HTMLElement>('.part').forEach((c) => {
+      c.addEventListener('pointerenter', () => link(c.dataset.part!, true));
+      c.addEventListener('pointerleave', () => link(c.dataset.part!, false));
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-locate]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const h = spot(b.dataset.locate!)!;
+        // Con el visor 3D listo, se muestra ahí; si no, en el dibujo.
+        (host.classList.contains('ready') ? host : h.closest('.view')!).scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+        if (!reduced) gsap.fromTo(h, { scale: 2.2 }, { scale: 1, duration: 0.9, ease: 'elastic.out(1, 0.4)', delay: 0.35 });
+        h.classList.add('hl');
+        setTimeout(() => h.classList.remove('hl'), 2200);
+      }),
+    );
+
+    // Filtro por grupo: oculta tarjetas y puntos de los otros grupos.
+    const chips = document.getElementById('pchips')!;
+    chips.addEventListener('click', (e) => {
+      const chip = (e.target as Element).closest<HTMLButtonElement>('.chip');
+      if (!chip) return;
+      const g = chip.dataset.group;
+      chips.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === chip));
+      document.querySelectorAll<HTMLElement>('.pgroup').forEach((s) => (s.hidden = !!g && s.dataset.group !== g));
+      [...hotspots, ...hotspots3d].forEach((h) => h.classList.toggle('dim', !!g && h.dataset.group !== g));
+    });
+
+    // ---- Visor 3D: three.js se descarga solo cuando el visor entra en pantalla ----
+    const host = document.getElementById('m3d')!;
+    const io = new IntersectionObserver(async ([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      const canvasOk = !!document.createElement('canvas').getContext('webgl2');
+      if (!canvasOk) {
+        host.querySelector('.m3d-load')!.textContent = 'Tu navegador no soporta WebGL: usa los dibujos de abajo.';
+        return;
+      }
+      const { mountMoto3D } = await import('../scripts/moto3d');
+      const { Vector3 } = await import('three');
+      const pts = hotspots3d.map((h) => ({ el: h, p: new Vector3(...h.dataset.pos!.split(',').map(Number)) }));
+      const viewer = mountMoto3D(host, (project, cam) => {
+        for (const { el, p } of pts) {
+          const { x, y } = project(p);
+          el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+          // El punto está del lado contrario a la cámara → se atenúa.
+          el.classList.toggle('back', Math.sign(p.z) !== Math.sign(cam.z - p.z));
+        }
+      });
+      host.classList.add('ready');
+      // transform lo controla la proyección de cada cuadro: aquí solo se anima la opacidad.
+      if (!reduced) gsap.fromTo(hotspots3d, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5, stagger: 0.04, delay: 1.2 });
+
+      // Esquemas predefinidos y selectores de color libres (como el ejemplo de three.js del auto).
+      const PRESETS = { negro: { body: '#0a0a0d', rim: '#16161a', glass: '#ffffff' }, bn: { body: '#f3f3f3', rim: '#222226', glass: '#ffffff' } };
+      const pickers = [...host.querySelectorAll<HTMLInputElement>('[data-color]')];
+      pickers.forEach((p) => p.addEventListener('input', () => viewer.setColor(p.dataset.color as 'body' | 'rim' | 'glass', p.value)));
+      host.querySelectorAll<HTMLButtonElement>('[data-scheme]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const s = b.dataset.scheme as 'negro' | 'bn';
+          viewer.setScheme(s);
+          pickers.forEach((p) => (p.value = PRESETS[s][p.dataset.color as 'body' | 'rim' | 'glass']));
+          host.querySelectorAll('[data-scheme]').forEach((x) => x.classList.toggle('on', x === b));
+        }),
+      );
+      const drive = document.getElementById('m3d-drive')!;
+      const syncDrive = () => (drive.textContent = viewer.isDriving() ? '⏸ Andar' : '▶ Andar');
+      drive.addEventListener('click', () => { viewer.toggleDrive(); syncDrive(); });
+      syncDrive();
+      const rot = document.getElementById('m3d-rot')!;
+      const syncRot = () => (rot.textContent = viewer.isRotating() ? '⏸ Girar' : '▶ Girar');
+      rot.addEventListener('click', () => { viewer.toggleRotate(); syncRot(); });
+      host.addEventListener('pointerdown', () => requestAnimationFrame(syncRot));
+      document.getElementById('m3d-reset')!.addEventListener('click', () => { viewer.reset(); syncRot(); });
+      syncRot();
+
+      // "Ver en la moto" también gira el modelo hacia la pieza.
+      document.querySelectorAll<HTMLButtonElement>('[data-locate]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const p = pts.find((x) => x.el.dataset.part === b.dataset.locate);
+          if (p) { viewer.focus(p.p); syncRot(); }
+        }),
+      );
+    }, { rootMargin: '200px' });
+    io.observe(host);
+
+    if (!reduced)
+      gsap.fromTo(hotspots, { scale: 0, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.5, ease: 'back.out(2.5)', stagger: { each: 0.05, from: 'random' }, delay: 0.3 });
+  </script>
+</Base>

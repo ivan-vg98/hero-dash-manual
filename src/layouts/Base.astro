@@ -5,6 +5,7 @@ interface Props { title: string; description?: string; current?: string; banner?
 const { title, description = 'Manual técnico de la Hero Dash 125: ajustes, calibraciones y mantenimiento.', current = '', banner = false } = Astro.props;
 const top = [
   ['/', '🏠', 'Inicio'],
+  ['/partes', '🛵', 'Conoce tu moto'],
   ['/servicios', '🗒️', 'Mis servicios'],
   ['/accesorios', '🧰', 'Mis accesorios'],
   ['/tramites', '💳', 'Gastos y trámites'],
@@ -66,6 +67,17 @@ const groups = (['Técnico', 'Básico', 'Referencia'] as const).map((c) => [c, s
           </details>
         ))}
       </aside>
+      <script is:inline>
+        // Mantiene el scroll de la barra lateral entre páginas (antes de pintar, sin saltos).
+        (() => {
+          const sb = document.getElementById('sb');
+          sb.scrollTop = Number(sessionStorage.getItem('sb-scroll')) || 0;
+          const on = sb.querySelector('details a.on');
+          if (on && (on.offsetTop < sb.scrollTop || on.offsetTop > sb.scrollTop + sb.clientHeight - 40))
+            sb.scrollTop = on.offsetTop - sb.clientHeight / 3;
+          addEventListener('pagehide', () => sessionStorage.setItem('sb-scroll', String(sb.scrollTop)));
+        })();
+      </script>
 
       <div class="main">
         {banner && (
