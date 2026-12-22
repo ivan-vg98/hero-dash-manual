@@ -1,10 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
+import { page } from '../scripts/url';
 import { serviceSchedule } from '../data/manual';
 ---
 <Base title="Mis servicios" description="Calculadora del próximo mantenimiento y bitácora de servicios de tu Hero Dash 125." current="/servicios">
   <article class="content">
-    <div class="crumbs"><a href="/">Inicio</a> / Mis servicios</div>
+    <div class="crumbs"><a href={page('/')}>Inicio</a> / Mis servicios</div>
     <h1>🗒️ Mis servicios</h1>
     <p class="lead">Se guarda solo en este navegador. Exporta a CSV para respaldo.</p>
 

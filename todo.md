@@ -3,7 +3,7 @@
 Stack: **Astro 7** + **GSAP 3.15** (ScrollTrigger, SplitText). TypeScript 6 + `@astrojs/check` (`npm run check`).
 Contenido en `src/data/manual.ts` → cada sección genera una página en `/[slug]`.
 
-Comandos: `npm install` · `npm run dev` (http://localhost:4321) · `npm run build` → `dist/`
+Comandos: `npm install` · `npm run dev` (http://localhost:4321/hero-dash-manual/) · `npm run build` → `dist/`
 
 ## Hecho
 - [x] Proyecto Astro, layout, estilos (modo claro/oscuro automático, responsive, imprimible)
@@ -19,7 +19,7 @@ Comandos: `npm install` · `npm run dev` (http://localhost:4321) · `npm run bui
 - [x] Sección "Vistas, tablero y controles" (vistas de la moto, panel LCD, recordatorio de servicio, mandos)
 - [x] `/servicios`: calculadora de próximo mantenimiento + bitácora en localStorage con exportación CSV
 - [x] PWA offline: `manifest.webmanifest`, iconos, `sw.js` generado en build que precachea todas las páginas e imágenes
-      (no se registra en `localhost` para no cachear en desarrollo; probar con `http://127.0.0.1:4321`)
+      (no se registra en `localhost` para no cachear en desarrollo; probar con `http://127.0.0.1:4321/hero-dash-manual/`)
 - [x] Diseño tipo docs de astro.build: header fijo, sidebar con accesos + grupos plegables, banner, hero con mosaico de figuras,
       "En esta página" con resaltado al hacer scroll, switch claro/oscuro (sigue al sistema hasta que lo usas; cambio instantáneo estilo Bootstrap), menú móvil
 - [x] Buscador tipo Spotlight (⌘K / Ctrl+K / "/"): busca páginas y subtítulos (enlace directo al ancla), sin acentos,
@@ -56,7 +56,8 @@ Comandos: `npm install` · `npm run dev` (http://localhost:4321) · `npm run bui
 - [ ] Ideas para seguir refinando el 3D: carenaje trasero más bajo/estilizado (el dibujo lo hace alto), separar
       paneles por color (cubierta inferior mate), textura de dibujo en las llantas, tapetes del piso
 - [ ] Modelo 3D realista: si se consigue un `.glb` de la Dash 125, cargarlo con GLTFLoader en lugar del procedural
-- [ ] Deploy (Netlify / Vercel / GitHub Pages: subir `dist/`) — requiere tu cuenta
+- [ ] Deploy en GitHub Pages: `.github/workflows/deploy.yml` publica en cada push a `main`
+      (activar una vez en Settings → Pages → Source: GitHub Actions)
 - [ ] Revisar contra el PDF valores ambiguos de la tabla de especificaciones (columnas mezcladas en el original)
 - [ ] Importar CSV en la bitácora (hoy solo exporta)
 - [ ] Equipamiento: cargador USB, ganchos, posapiés, luz del maletero (manual pág. 29–31)

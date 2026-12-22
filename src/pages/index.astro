@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { sections, quickSpecs } from '../data/manual';
+import { asset, page } from '../scripts/url';
 const cats = ['Técnico', 'Básico', 'Referencia'] as const;
 // Mosaico decorativo (como los avatares de astro.build): figuras del manual en círculos; '' = círculo vacío.
 const art = [
@@ -19,13 +20,13 @@ const art = [
       <h1>Manual Dash 125</h1>
       <p>Ajustes, calibraciones y mantenimiento de tu Hero Dash 125. Con fotos del manual, también sin internet en el taller.</p>
       <div class="cta">
-        <a class="pill" href="/bujia">Empezar por la bujía <span>⚡</span></a>
-        <a class="link" href="/mantenimiento">Ver programa de mantenimiento <span>→</span></a>
+        <a class="pill" href={page('/bujia')}>Empezar por la bujía <span>⚡</span></a>
+        <a class="link" href={page('/mantenimiento')}>Ver programa de mantenimiento <span>→</span></a>
       </div>
     </div>
     <div class="hero-art" aria-hidden="true">
-      {art.map((src) => (src ? <img src={`/img/${src}.webp`} alt="" loading="lazy" /> : <span />))}
-      <p>Figuras del manual oficial. <a href="/tablero">Ver vistas de la moto</a></p>
+      {art.map((src) => (src ? <img src={asset(`/img/${src}.webp`)} alt="" loading="lazy" /> : <span />))}
+      <p>Figuras del manual oficial. <a href={page('/tablero')}>Ver vistas de la moto</a></p>
     </div>
   </section>
 
@@ -40,7 +41,7 @@ const art = [
         <h2 class="group">{c}</h2>
         <div class="grid">
           {sections.filter((s) => s.cat === c).map((s) => (
-            <a class="card" href={`/${s.slug}`}>
+            <a class="card" href={page(`/${s.slug}`)}>
               <span class="ic">{s.icon}</span>
               <h3>{s.title}</h3>
               <p>{s.summary}</p>

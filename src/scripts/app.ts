@@ -1,6 +1,7 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
+import { asset, page } from './url';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -44,13 +45,13 @@ const input = $<HTMLInputElement>('#sq')!;
 const results = $('#sr')!;
 const strip = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-const SUGGESTED = ['/partes', '/bujia', '/frenos', '/acelerador', '/aceite-motor', '/mantenimiento', '/servicios', '/tramites', '/accesorios'];
+const SUGGESTED = ['/partes', '/bujia', '/frenos', '/acelerador', '/aceite-motor', '/mantenimiento', '/servicios', '/tramites', '/accesorios'].map(page);
 let index: Item[] | undefined;
 let active = 0;
 
 async function loadIndex() {
   if (index) return index;
-  const raw: Omit<Item, 'nt' | 'nh'>[] = await (await fetch('/search.json')).json();
+  const raw: Omit<Item, 'nt' | 'nh'>[] = await (await fetch(asset('/search.json'))).json();
   return (index = raw.map((r) => ({ ...r, nt: strip(`${r.t} ${r.p ?? ''}`), nh: strip(`${r.t} ${r.p ?? ''} ${r.d} ${r.k} ${r.c}`) })));
 }
 

@@ -1,0 +1,7 @@
+# Metadatos para GitHub Pages. El sitio es Astro, no Jekyll: lo compila y publica
+# .github/workflows/deploy.yml, y la ruta base se define en astro.config.mjs.
+title: Manual Hero Dash 125
+description: Ajustes, calibraciones y mantenimiento de la Hero Dash 125.
+lang: es
+url: https://ivan-vg98.github.io
+baseurl: /hero-dash-manual

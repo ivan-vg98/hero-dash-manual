@@ -1,10 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
+import { page } from '../scripts/url';
 import { expenseCats as cats } from '../data/manual';
 ---
 <Base title="Gastos y trámites" description="Registro de gastos y vencimientos de tenencia, placas, seguro y verificación de tu Hero Dash 125." current="/tramites">
   <article class="content">
-    <div class="crumbs"><a href="/">Inicio</a> / Gastos y trámites</div>
+    <div class="crumbs"><a href={page('/')}>Inicio</a> / Gastos y trámites</div>
     <h1>💳 Gastos y trámites</h1>
     <p class="lead">Tenencia, placas, seguro, verificación, licencia, multas y cualquier gasto de la moto, con fechas de vencimiento. Se guarda en este navegador.</p>
 

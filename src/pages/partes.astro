@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { parts, partGroups, sections, slugify } from '../data/manual';
 import { spotTo3D } from '../scripts/moto3d';
+import { asset, page } from '../scripts/url';
 
 // Recorte aplicado a las vistas laterales (scripts → public/img/side-*.webp), en % de la página original.
 const CROP = { x0: 5, y0: 5, w: 92, h: 66 };
@@ -10,9 +11,9 @@ const CROP = { x0: 5, y0: 5, w: 92, h: 66 };
 const href = ([slug, heading]: [string, string?]) => {
   const s = sections.find((x) => x.slug === slug);
   if (!s) throw new Error(`Parte enlaza a sección inexistente: ${slug}`);
-  if (!heading) return `/${slug}`;
+  if (!heading) return page(`/${slug}`);
   if (!s.blocks.some((b) => b.h === heading)) throw new Error(`Subtítulo inexistente en /${slug}: ${heading}`);
-  return `/${slug}#${slugify(heading)}`;
+  return page(`/${slug}#${slugify(heading)}`);
 };
 
 let n = 0;
@@ -29,7 +30,7 @@ const views = [
 ---
 <Base title="Conoce tu moto" description="Partes de la Hero Dash 125 que debes saber identificar: consumibles, ajustes y entradas de servicio." current="/partes">
   <article class="content wide-content">
-    <div class="crumbs"><a href="/">Inicio</a> / Conoce tu moto</div>
+    <div class="crumbs"><a href={page('/')}>Inicio</a> / Conoce tu moto</div>
     <h1>🛵 Conoce tu moto</h1>
     <p class="lead">Las piezas que conviene saber ubicar: qué se cambia, qué se ajusta y por dónde se le pone o se le saca. Toca un punto del dibujo o una tarjeta para ir al procedimiento.</p>
 
@@ -62,7 +63,7 @@ const views = [
       {views.map(([side, img, label]) => (
         <figure class="view">
           <div class="view-art">
-            <img src={`/img/${img}.webp`} alt={`Dibujo de la moto, ${label.toLowerCase()}`} />
+            <img src={asset(`/img/${img}.webp`)} alt={`Dibujo de la moto, ${label.toLowerCase()}`} />
             {spots(side).map((p) => (
               <button class="hs" type="button" style={`left:${p.x.toFixed(1)}%;top:${p.y.toFixed(1)}%`} data-part={p.i} data-group={p.group} aria-label={p.name}>
                 <span>{p.num}</span>
@@ -87,7 +88,7 @@ const views = [
         <div class="pgrid">
           {items.filter((p) => p.group === g).map((p) => (
             <div class="part" id={`part-${p.i}`} data-part={p.i}>
-              {p.img ? <img src={`/img/${p.img}.webp`} alt="" loading="lazy" /> : <div class="part-ph">{p.icon}</div>}
+              {p.img ? <img src={asset(`/img/${p.img}.webp`)} alt="" loading="lazy" /> : <div class="part-ph">{p.icon}</div>}
               <div class="part-body">
                 <h3>{p.num > 0 && <span class="num">{p.num}</span>}{p.icon} {p.name}</h3>
                 <p class="acc-meta">📍 {p.where}</p>

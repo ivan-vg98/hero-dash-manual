@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { sections, slugify as id, type Section } from '../data/manual';
+import { asset, page } from '../scripts/url';
 
 export function getStaticPaths() {
   return sections.map((s, i) => ({ params: { slug: s.slug }, props: { s, prev: sections[i - 1], next: sections[i + 1] } }));
@@ -12,7 +13,7 @@ const toc = s.blocks.filter((b) => b.h).map((b) => b.h!);
 <Base title={s.title} description={s.summary} current={`/${s.slug}`}>
   <div class="doc">
     <article class="content">
-      <div class="crumbs"><a href="/">Inicio</a> / {s.cat}</div>
+      <div class="crumbs"><a href={page('/')}>Inicio</a> / {s.cat}</div>
       <h1>{s.icon} {s.title}</h1>
       <p class="lead"><span class="badge">{s.cat}</span>Manual pág. {s.page}</p>
 
@@ -38,7 +39,7 @@ const toc = s.blocks.filter((b) => b.h).map((b) => b.h!);
             <div class="figs">
               {b.imgs.map(([src, cap]) => (
                 <figure>
-                  <a href={`/img/${src}.webp`} target="_blank"><img src={`/img/${src}.webp`} alt={cap} loading="lazy" decoding="async" /></a>
+                  <a href={asset(`/img/${src}.webp`)} target="_blank"><img src={asset(`/img/${src}.webp`)} alt={cap} loading="lazy" decoding="async" /></a>
                   <figcaption>{cap}</figcaption>
                 </figure>
               ))}
@@ -50,8 +51,8 @@ const toc = s.blocks.filter((b) => b.h).map((b) => b.h!);
       ))}
 
       <nav class="pager">
-        {prev ? <a href={`/${prev.slug}`}><small>← Anterior</small>{prev.title}</a> : <span />}
-        {next ? <a href={`/${next.slug}`} style="text-align:right"><small>Siguiente →</small>{next.title}</a> : <span />}
+        {prev ? <a href={page(`/${prev.slug}`)}><small>← Anterior</small>{prev.title}</a> : <span />}
+        {next ? <a href={page(`/${next.slug}`)} style="text-align:right"><small>Siguiente →</small>{next.title}</a> : <span />}
       </nav>
     </article>
 

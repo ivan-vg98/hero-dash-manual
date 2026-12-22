@@ -1,10 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
+import { page } from '../scripts/url';
 import { accessoryCats as cats } from '../data/manual';
 ---
 <Base title="Mis accesorios" description="Documenta los accesorios de tu Hero Dash 125: ligas, cubrepuños, cubreasientos y más." current="/accesorios">
   <article class="content acc">
-    <div class="crumbs"><a href="/">Inicio</a> / Mis accesorios</div>
+    <div class="crumbs"><a href={page('/')}>Inicio</a> / Mis accesorios</div>
     <h1>🧰 Mis accesorios</h1>
     <p class="lead">Registra lo que le instalas a tu moto: qué es, dónde lo compraste, cuánto costó y una foto. Se guarda en este navegador.</p>
 
