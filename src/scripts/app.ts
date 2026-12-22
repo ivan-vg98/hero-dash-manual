@@ -215,7 +215,7 @@ mm.add('(prefers-reduced-motion: no-preference)', () => {
 
   // Revelado al hacer scroll
   // Solo lo que está debajo del pliegue: lo visible al llegar no parpadea al cambiar de página.
-  const reveal = $$('.quick > div, .card, h2.group, .specs, ol.steps li, .figs figure, .callout, .tbl:not(.specs), article h2, .content > p, .content ul, .pager a, .logform, .part').filter(
+  const reveal = $$('.quick > div, .card, h2.group, .specs, ol.steps li, .figs figure, .callout, .tbl:not(.specs), article h2, .content > p, .blk-txt > p, .content ul, .pager a, .logform, .part').filter(
     (el) => el.getBoundingClientRect().top > innerHeight,
   );
   gsap.set(reveal, { autoAlpha: 0, y: 26 });

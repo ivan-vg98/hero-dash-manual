@@ -69,6 +69,7 @@ import { expenseCats as cats } from '../data/manual';
     import { gsap } from 'gsap';
     import { expenseCats } from '../data/manual';
     import { createStore, download, esc, money, shrinkPhoto, today } from '../scripts/store';
+    import { initLightbox } from '../scripts/lightbox';
 
     type Exp = { id: string; cat: string; name: string; amount: number; date: string; due: string; ref: string; vendor: string; notes: string; photo?: string };
     const store = createStore<Exp>('dash125-tramites');
@@ -148,13 +149,18 @@ import { expenseCats as cats } from '../data/manual';
               const extra = [e.ref, e.vendor, e.notes].filter(Boolean).map(esc).join(' · ');
               return `<tr data-id="${e.id}">
                 <td>${esc(e.date)}</td><td>${c.ic} ${esc(c.l)}</td>
-                <td><b>${esc(e.name)}</b>${extra ? `<br><small class="acc-meta">${extra}</small>` : ''}${e.photo ? ` <a href="${e.photo}" target="_blank" title="Ver comprobante">🧾</a>` : ''}</td>
+                <td><b>${esc(e.name)}</b>${extra ? `<br><small class="acc-meta">${extra}</small>` : ''}${e.photo ? ` <a class="receipt" href="${e.photo}" data-caption="${esc(e.name)} · ${esc(e.date)}" title="Ver comprobante">🧾</a>` : ''}</td>
                 <td>${money.format(e.amount)}</td><td>${esc(e.due || '—')}</td>
                 <td class="row-btns"><button class="btn ghost" data-act="edit">Editar</button><button class="btn ghost" data-act="del" aria-label="Eliminar">✕</button></td>
               </tr>`;
             })
             .join('')
         : '<tr><td colspan="6" style="color:var(--muted)">Sin registros.</td></tr>';
+      document.querySelectorAll<HTMLAnchorElement>('.receipt').forEach((a) => {
+        const img = new Image();
+        img.onload = () => Object.assign(a.dataset, { pswpWidth: img.naturalWidth, pswpHeight: img.naturalHeight });
+        img.src = a.href;
+      });
       $('#sum').textContent = money.format(rows.reduce((s, e) => s + e.amount, 0));
 
       if (animate && !reduced) {
@@ -290,5 +296,6 @@ import { expenseCats as cats } from '../data/manual';
     form.date.value = today();
     suggestDue();
     render();
+    initLightbox('#rows', '.receipt');
   </script>
 </Base>
