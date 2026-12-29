@@ -1,23 +1,14 @@
 ---
 import Base from '../layouts/Base.astro';
-import { parts, partGroups, sections, slugify } from '../data/manual';
+import { parts, partGroups, sectionHref } from '../data/manual';
 import { spotTo3D } from '../scripts/moto3d';
 import { asset, page } from '../scripts/url';
 
 // Recorte aplicado a las vistas laterales (scripts → public/img/side-*.webp), en % de la página original.
 const CROP = { x0: 5, y0: 5, w: 92, h: 66 };
 
-// Enlace a la sección; falla el build si el subtítulo no existe (evita anclas rotas).
-const href = ([slug, heading]: [string, string?]) => {
-  const s = sections.find((x) => x.slug === slug);
-  if (!s) throw new Error(`Parte enlaza a sección inexistente: ${slug}`);
-  if (!heading) return page(`/${slug}`);
-  if (!s.blocks.some((b) => b.h === heading)) throw new Error(`Subtítulo inexistente en /${slug}: ${heading}`);
-  return page(`/${slug}#${slugify(heading)}`);
-};
-
 let n = 0;
-const items = parts.map((p, i) => ({ ...p, i, num: p.spot ? ++n : 0, href: href(p.to) }));
+const items = parts.map((p, i) => ({ ...p, i, num: p.spot ? ++n : 0, href: sectionHref(p.to) }));
 const spots = (side: 'L' | 'R') =>
   items
     .filter((p) => p.spot?.[0] === side)

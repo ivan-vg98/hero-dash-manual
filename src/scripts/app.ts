@@ -38,7 +38,9 @@ menu.addEventListener('click', () => menu.setAttribute('aria-expanded', String(d
 $$('.sb a').forEach((a) => a.addEventListener('click', () => document.body.classList.remove('sb-open')));
 
 /* ---------------- Spotlight (⌘K / Ctrl+K / "/") ---------------- */
-type Item = { u: string; i: string; t: string; p?: string; c: string; d: string; k: string; nt: string; nh: string };
+type Entry = { u: string; i: string; t: string; p?: string; c: string; k?: string; f: string[]; g?: [string, string][] };
+/** nt/nk/nf: título, contexto y fragmentos sin acentos ni mayúsculas. */
+type Item = Entry & { nt: string; nk: string; nf: string[] };
 const dlg = $<HTMLDialogElement>('#search')!;
 const panel = $('.spot-panel', dlg)!;
 const input = $<HTMLInputElement>('#sq')!;
@@ -46,68 +48,139 @@ const results = $('#sr')!;
 const strip = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const SUGGESTED = ['/partes', '/bujia', '/frenos', '/acelerador', '/aceite-motor', '/mantenimiento', '/servicios', '/tramites', '/accesorios'].map(page);
+const STOP = new Set('a al como con cual cuando cuanta cuantas cuanto cuantos cada de del donde el en es esta estan la las le lleva lo los mi para por que se su un una y'.split(' '));
 let index: Item[] | undefined;
 let active = 0;
 
 async function loadIndex() {
   if (index) return index;
-  const raw: Omit<Item, 'nt' | 'nh'>[] = await (await fetch(asset('/search.json'))).json();
-  return (index = raw.map((r) => ({ ...r, nt: strip(`${r.t} ${r.p ?? ''}`), nh: strip(`${r.t} ${r.p ?? ''} ${r.d} ${r.k} ${r.c}`) })));
+  const raw: Entry[] = await (await fetch(asset('/search.json'))).json();
+  return (index = raw.map((r) => ({ ...r, nt: strip(r.t), nk: strip(`${r.k ?? ''} ${r.p ?? ''} ${r.c}`), nf: r.f.map((x) => strip(x.normalize('NFC'))) })));
+}
+
+/** Palabras útiles de la consulta: sin signos ni conectores y en singular ("¿dónde están las bujías?" → "bujia"). */
+function parseTerms(query: string) {
+  const words = strip(query).split(/[\s¿?¡!,;:"()]+/).filter(Boolean);
+  const useful = words.filter((w) => !STOP.has(w));
+  return (useful.length ? useful : words).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w));
+}
+
+/** Posición del término al inicio de una palabra ("gas" no coincide con "desgaste"), o -1. */
+function wordAt(norm: string, term: string, from = 0) {
+  let i = norm.indexOf(term, from);
+  while (i > 0 && /[a-z]/.test(norm[i - 1])) i = norm.indexOf(term, i + 1);
+  return i;
 }
 
 /** Resalta términos sin importar acentos (NFC: quitar tildes conserva la longitud, los índices coinciden). */
 function highlight(text: string, terms: string[]) {
-  const norm = strip(text.normalize('NFC'));
-  const marks = new Array<boolean>(text.length).fill(false);
-  for (const t of terms) for (let i = norm.indexOf(t); i !== -1; i = norm.indexOf(t, i + 1)) marks.fill(true, i, i + t.length);
+  const nfc = text.normalize('NFC');
+  const norm = strip(nfc);
+  const marks = new Array<boolean>(nfc.length).fill(false);
+  for (const t of terms) for (let i = wordAt(norm, t); i !== -1; i = wordAt(norm, t, i + 1)) marks.fill(true, i, i + t.length);
   let out = '';
   let open = false;
-  [...text.normalize('NFC')].forEach((ch, i) => {
+  // Por unidad UTF-16, igual que los índices de indexOf (los emoji ocupan dos).
+  for (let i = 0; i < nfc.length; i++) {
     if (marks[i] !== open) { out += marks[i] ? '<mark>' : '</mark>'; open = marks[i]; }
-    out += esc(ch);
-  });
+    out += esc(nfc[i]);
+  }
   return open ? out + '</mark>' : out;
 }
 
+/** hits = términos encontrados; s = relevancia según dónde aparecen. */
 function score(it: Item, terms: string[]) {
-  let s = 0;
+  let hits = 0;
+  let s = it.p ? 0 : 2; // páginas antes que subtítulos a igualdad
   for (const t of terms) {
-    if (!it.nh.includes(t)) return -1;
-    if (it.nt.startsWith(t)) s += 10;
-    else if (it.nt.includes(t)) s += 5;
-    else s += 1;
+    // Un fragmento que empieza con el término suele ser el dato buscado ("Peso en vacío: 110 kg").
+    // La primera palabra clave es el sinónimo principal y vale como el título ("gasolina" → Combustible);
+    // a igualdad gana el manual sobre las herramientas, que van al final del índice ("gas" → Combustible, no Gastos).
+    const pts = it.nt.startsWith(t) || it.nk.startsWith(t) ? 10
+      : wordAt(it.nt, t) >= 0 || it.nf.some((f) => f.startsWith(t)) ? 6
+      : wordAt(it.nk, t) >= 0 ? 3
+      : it.nf.some((f) => wordAt(f, t) >= 0) ? 1 : 0;
+    if (pts) hits++;
+    s += pts;
   }
-  return s + (it.p ? 0 : 2); // páginas antes que subtítulos a igualdad
+  // Todo junto en una misma frase: probablemente es la respuesta.
+  if (terms.length > 1 && it.nf.some((f) => terms.every((t) => wordAt(f, t) >= 0))) s += 4;
+  return { it, hits, s };
+}
+
+/** Los n fragmentos que más coinciden (sin coincidencias: el resumen), recortados para que se vea el término. */
+function snippets(it: Item, terms: string[], n: number) {
+  return it.f
+    .map((text, i) => {
+      const found = terms.map((t) => wordAt(it.nf[i], t)).filter((at) => at >= 0);
+      return { text: text.normalize('NFC'), hits: found.length, at: found.length ? Math.min(...found) : 0 };
+    })
+    .sort((a, b) => b.hits - a.hits)
+    .slice(0, n)
+    .map(({ text, at }) => `<small>${highlight(at > 90 ? `…${text.slice(text.lastIndexOf(' ', at - 40) + 1)}` : text, terms)}</small>`)
+    .join('');
 }
 
 function row(it: Item, terms: string[], i: number) {
-  const sub = it.p ? `${esc(it.p)} › ${highlight(it.d, terms)}` : highlight(it.d, terms);
-  return `<a class="spot-item" role="option" href="${it.u}" data-i="${i}"><span class="ic">${it.i}</span><span><b>${highlight(it.t, terms)}</b><small>${sub}</small></span><span class="go">↵</span></a>`;
+  const top = terms.length > 0 && i === 0; // el mejor resultado va en grande
+  const fig = it.g?.find(([, caption]) => terms.some((t) => wordAt(strip(caption), t) >= 0)) ?? it.g?.[0];
+  const thumb = fig ? `<img class="th" src="${asset(`/img/${fig[0]}.webp`)}" alt="" loading="lazy" decoding="async" />` : `<span class="th">${it.i}</span>`;
+  const crumb = esc(it.p ? `${it.c} › ${it.p}` : it.c);
+  return `<a class="spot-item${top ? ' top' : ''}" role="option" href="${it.u}" data-i="${i}">${thumb}<span class="tx"><b>${highlight(it.t, terms)}</b><i>${it.i} ${crumb}</i>${snippets(it, terms, top ? 3 : 1)}</span><span class="go">↵</span></a>`;
 }
 
-async function render() {
+async function render(animate = false) {
   const idx = await loadIndex();
-  const terms = strip(input.value).split(/\s+/).filter(Boolean);
+  const terms = parseTerms(input.value);
   let groups: [string, Item[]][];
   if (!terms.length) {
     groups = [['Sugerencias', SUGGESTED.map((u) => idx.find((x) => x.u === u)!).filter(Boolean)]];
   } else {
-    const hits = idx
-      .map((it) => [it, score(it, terms)] as const)
-      .filter(([, s]) => s >= 0)
-      .sort((a, b) => b[1] - a[1])
+    const scored = idx.map((it) => score(it, terms));
+    const most = Math.max(...scored.map((x) => x.hits)); // si nada contiene todos los términos, lo que contenga más
+    const hits = scored
+      .filter((x) => x.hits > 0 && x.hits === most)
+      .sort((a, b) => b.s - a.s)
       .slice(0, 14)
-      .map(([it]) => it);
+      .map((x) => x.it);
     const byCat = new Map<string, Item[]>();
     hits.slice(1).forEach((h) => byCat.set(h.c, [...(byCat.get(h.c) ?? []), h]));
-    groups = hits.length ? [['Mejor resultado', [hits[0]]], ...byCat] : [];
+    groups = hits.length ? [[most === terms.length ? 'Mejor resultado' : 'Sin coincidencia exacta · lo más parecido', [hits[0]]], ...byCat] : [];
   }
   let n = 0;
   results.innerHTML = groups.length
     ? groups.map(([g, list]) => `<div class="spot-group">${g}</div>${list.map((it) => row(it, terms, n++)).join('')}`).join('')
-    : `<div class="spot-empty">Sin resultados para “${esc(input.value)}”</div>`;
+    : `<div class="spot-empty">Sin resultados para “${esc(input.value)}”<br />Prueba con el nombre de la pieza o la falla: “bujía”, “no arranca”, “presión”.</div>`;
+  results.scrollTop = 0;
   setActive(0);
-  if (!reduced) gsap.fromTo($$('.spot-item, .spot-group', results), { autoAlpha: 0, x: -10 }, { autoAlpha: 1, x: 0, duration: 0.28, stagger: 0.018, ease: 'power2.out' });
+  if (animate && !reduced) gsap.fromTo($$('.spot-item, .spot-group', results), { autoAlpha: 0, x: -10 }, { autoAlpha: 1, x: 0, duration: 0.28, stagger: 0.018, ease: 'power2.out' });
+}
+
+// Espera a que se deje de escribir; mientras tanto quedan los resultados anteriores y gira el spinner.
+const SEARCH_DELAY = 350;
+let timer: number | undefined;
+const setBusy = (on: boolean) => results.setAttribute('aria-busy', String(on));
+
+function cancelSearch() {
+  clearTimeout(timer);
+  timer = undefined;
+  setBusy(false);
+}
+
+function queueSearch() {
+  clearTimeout(timer);
+  setBusy(true);
+  timer = window.setTimeout(searchNow, SEARCH_DELAY);
+}
+
+async function searchNow() {
+  clearTimeout(timer);
+  timer = undefined;
+  try {
+    await render();
+  } finally {
+    if (timer === undefined) setBusy(false); // si se siguió escribiendo, hay otra búsqueda en espera
+  }
 }
 
 function setActive(i: number) {
@@ -122,15 +195,17 @@ function openSpot() {
   if (dlg.open) return input.select();
   dlg.showModal();
   input.value = '';
-  render();
+  render(true);
   input.focus();
-  if (!reduced) gsap.fromTo(panel, { autoAlpha: 0, y: -24, scale: 0.94 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.42, ease: 'back.out(1.7)' });
+  // opacity y no autoAlpha: con visibility:hidden el input pierde el foco y no se puede escribir.
+  if (!reduced) gsap.fromTo(panel, { opacity: 0, y: -24, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.42, ease: 'back.out(1.7)' });
 }
 
 function closeSpot(then?: () => void) {
+  cancelSearch();
   const done = () => { dlg.close(); then?.(); };
   if (reduced) return done();
-  gsap.to(panel, { autoAlpha: 0, y: -12, scale: 0.97, duration: 0.18, ease: 'power2.in', onComplete: done });
+  gsap.to(panel, { opacity: 0, y: -12, scale: 0.97, duration: 0.18, ease: 'power2.in', onComplete: done });
 }
 
 function go(a?: HTMLAnchorElement | null) {
@@ -138,11 +213,15 @@ function go(a?: HTMLAnchorElement | null) {
   closeSpot(() => (location.href = a.href));
 }
 
-input.addEventListener('input', render);
-input.addEventListener('keydown', (e) => {
+input.addEventListener('input', queueSearch);
+input.addEventListener('keydown', async (e) => {
   if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
   else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
-  else if (e.key === 'Enter') { e.preventDefault(); go($$<HTMLAnchorElement>('.spot-item', results)[active]); }
+  else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (results.getAttribute('aria-busy') === 'true') await searchNow(); // no abrir un resultado de la búsqueda anterior
+    go($$<HTMLAnchorElement>('.spot-item', results)[active]);
+  }
 });
 results.addEventListener('mousemove', (e) => {
   const a = (e.target as Element).closest<HTMLElement>('.spot-item');

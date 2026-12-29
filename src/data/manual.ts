@@ -1,3 +1,5 @@
+import { page } from '../scripts/url';
+
 // Contenido extraído del Manual de Usuario Hero DASH 125 (Colombia).
 // "page" = número de página impresa en el manual original.
 
@@ -29,19 +31,32 @@ export type Section = {
 export const slugify = (h: string) =>
   h.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-export const quickSpecs: [string, string][] = [
-  ['Bujía', 'Champion RG8YC · 0.8–0.9 mm'],
-  ['Ralentí', '1700 ± 200 rpm (i3s OFF)'],
+/** Destino dentro del manual: [slug de la sección, subtítulo opcional]. */
+export type Target = [string, string?];
+
+/** Enlace a la sección; falla el build si el subtítulo no existe (evita anclas rotas). */
+export const sectionHref = ([slug, heading]: Target) => {
+  const s = sections.find((x) => x.slug === slug);
+  if (!s) throw new Error(`Enlace a sección inexistente: ${slug}`);
+  if (!heading) return page(`/${slug}`);
+  if (!s.blocks.some((b) => b.h === heading)) throw new Error(`Subtítulo inexistente en /${slug}: ${heading}`);
+  return page(`/${slug}#${slugify(heading)}`);
+};
+
+/** Datos rápidos del inicio: [nombre, valor, sección que lo explica (si la hay)]. */
+export const quickSpecs: [string, string, Target?][] = [
+  ['Bujía', 'Champion RG8YC · 0.8–0.9 mm', ['bujia']],
+  ['Ralentí', '1700 ± 200 rpm (i3s OFF)', ['ralenti']],
   ['Válvulas (frío)', 'Adm. 0.14 mm · Esc. 0.14 mm'],
-  ['Aceite motor', '10W30 SL JASO MA · 0.70 L drenaje'],
-  ['Aceite transmisión', '10W30 SJ · 0.10 L drenaje'],
-  ['Juego acelerador', '0–3 mm'],
-  ['Juego frenos', '10–20 mm en punta de palanca'],
-  ['Llantas (solo)', 'Del. 22 psi · Tras. 29 psi'],
-  ['Llantas (con parrillero)', 'Del. 22 psi · Tras. 36 psi'],
-  ['Batería', '12V-4Ah ETZ-5 MF'],
-  ['Fusibles', '15A + 10A ×2'],
-  ['Tanque', '5.5 L'],
+  ['Aceite motor', '10W30 SL JASO MA · 0.70 L drenaje', ['aceite-motor']],
+  ['Aceite transmisión', '10W30 SJ · 0.10 L drenaje', ['aceite-transmision']],
+  ['Juego acelerador', '0–3 mm', ['acelerador', 'Ajuste en el puño (lado manillar)']],
+  ['Juego frenos', '10–20 mm en punta de palanca', ['frenos']],
+  ['Llantas (solo)', 'Del. 22 psi · Tras. 29 psi', ['llantas', 'Presión en frío']],
+  ['Llantas (con parrillero)', 'Del. 22 psi · Tras. 36 psi', ['llantas', 'Presión en frío']],
+  ['Batería', '12V-4Ah ETZ-5 MF', ['bateria-fusibles']],
+  ['Fusibles', '15A + 10A ×2', ['bateria-fusibles', 'Cambio de fusible']],
+  ['Tanque', '5.5 L', ['combustible']],
 ];
 
 /** Pieza o punto de servicio para la página "Conoce tu moto". */
@@ -54,8 +69,7 @@ export type Part = {
   spec?: string;
   interval?: string;
   img?: string;
-  /** [slug de la sección, subtítulo opcional] → enlace directo. */
-  to: [string, string?];
+  to: Target;
   /** Ubicación en el dibujo: lado L/R y posición (% de la página original del manual). */
   spot?: ['L' | 'R', number, number];
 };

@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { sections, quickSpecs } from '../data/manual';
+import { sections, quickSpecs, sectionHref } from '../data/manual';
 import { asset, page } from '../scripts/url';
 const cats = ['Técnico', 'Básico', 'Referencia'] as const;
 // Mosaico decorativo (como los avatares de astro.build): figuras del manual en círculos; '' = círculo vacío.
@@ -33,7 +33,9 @@ const art = [
   <div class="content">
     <h2 class="group">Datos rápidos</h2>
     <dl class="quick">
-      {quickSpecs.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+      {quickSpecs.map(([k, v, to]) => (
+        <div class:list={{ to }}><dt>{to ? <a href={sectionHref(to)}>{k}</a> : k}</dt><dd>{v}</dd></div>
+      ))}
     </dl>
 
     {cats.map((c) => (
