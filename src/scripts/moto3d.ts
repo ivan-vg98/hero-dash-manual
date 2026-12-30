@@ -61,7 +61,7 @@ export function mountMoto3D(host: HTMLElement, onFrame: (project: (v: THREE.Vect
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.9;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   host.prepend(renderer.domElement);
 
   // Estudio como el ejemplo webgl_materials_car de three.js: fondo gris, niebla y rejilla que avanza.
@@ -347,7 +347,7 @@ export function mountMoto3D(host: HTMLElement, onFrame: (project: (v: THREE.Vect
     ctx.lineTo(0, h * 0.75);
     ctx.fill();
   }, 512, 64);
-  const textTex = decalTexture((ctx, w, h) => {
+  const textTex = decalTexture((ctx, _w, h) => {
     ctx.fillStyle = '#fff';
     ctx.font = 'italic 900 92px system-ui, sans-serif';
     ctx.textBaseline = 'middle';
